@@ -1,0 +1,15 @@
+# vendor/ se sube a GitHub a propósito: así el grupo no necesita instalar Composer.
+node_modules/
+.next/
+.expo/
+dist/
+web-build/
+*.log
+.env
+.env.local
+backend/storage/app/private/*
+!backend/storage/app/private/.gitignore
+backend/storage/framework/**/*
+!backend/storage/framework/**/.gitignore
+backend/bootstrap/cache/*.php
+.DS_Store

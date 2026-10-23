@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Agreement;
+use App\Models\Organization;
+use App\Models\Unit;
+
+class AgreementRulesTest extends ApiTestCase
+{
+    private function fi(): int
+    {
+        return Unit::where('code', 'FI')->value('id');
+    }
+
+    public function test_alta_genera_codigo_unico_y_queda_en_borrador(): void
+    {
+        $a = $this->as('gestion.fi@unlpam.example')->postJson('/api/agreements', [
+            'title' => 'Prácticas en desarrollo de software', 'type' => 'especifico_pasantia', 'unit_id' => $this->fi(),
+        ])->assertCreated()->json('data');
+
+        $this->assertMatchesRegularExpression('/^CE-PAS-\d{4}-\d{3}$/', $a['code']);
+        $this->assertSame('borrador', $a['status']);
+        $this->assertSame('Sin vencimiento registrado', $a['ends_label']);
+    }
+
+    public function test_edicion_con_version_vieja_responde_409_y_no_sobrescribe(): void
+    {
+        $a = Agreement::where('code', 'CE-COL-2026-052')->first(); // borrador
+        $this->as('admin@unlpam.example')->putJson("/api/agreements/{$a->id}", ['title' => 'Primera edición válida', 'version' => $a->version])->assertOk();
+        $this->as('admin@unlpam.example')->putJson("/api/agreements/{$a->id}", ['title' => 'Edición basada en versión vieja', 'version' => $a->version])
+            ->assertStatus(409)->assertJsonPath('code', 'version_conflict');
+
+        $this->assertSame('Primera edición válida', $a->fresh()->title);
+    }
+
+    public function test_no_se_aprueba_con_menos_de_dos_partes(): void
+    {
+        $a = $this->as('admin@unlpam.example')->postJson('/api/agreements', [
+            'title' => 'Convenio con una sola parte', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi(),
+        ])->json('data');
+
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Envío a revisión'])
+            ->assertStatus(422)->assertJsonPath('code', 'parties_min');
+    }
+
+    public function test_circuito_completo_registra_transiciones_con_fundamento(): void
+    {
+        $admin = $this->as('admin@unlpam.example');
+        $a = $admin->postJson('/api/agreements', ['title' => 'Circuito completo de prueba', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi()])->json('data');
+        $org = Organization::first();
+        $admin->postJson("/api/agreements/{$a['id']}/parties", ['role' => 'contraparte', 'organization_id' => $org->id])->assertCreated();
+
+        $pdf = \Illuminate\Http\UploadedFile::fake()->createWithContent('texto.pdf', "%PDF-1.4\n%%EOF");
+        $admin->post("/api/agreements/{$a['id']}/documents", ['file' => $pdf, 'category' => 'principal'], ['Accept' => 'application/json'])->assertCreated();
+
+        $admin->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Documentación completa'])->assertOk();
+        $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'aprobado', 'reason' => 'Sin observaciones'])->assertOk();
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'firmado', 'reason' => 'Firma registrada', 'signed_at' => now()->toDateString()])
+            ->assertOk()->assertJsonPath('data.status', 'firmado');
+
+        $this->assertSame(3, \App\Models\StatusTransition::where('agreement_id', $a['id'])->count());
+    }
+
+    public function test_rol_revision_no_puede_registrar_firma(): void
+    {
+        $a = Agreement::where('code', 'CM-COL-2026-018')->first(); // aprobado
+        $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a->id}/transition", ['to' => 'firmado', 'reason' => 'Intento', 'signed_at' => now()->toDateString()])
+            ->assertStatus(422)->assertJsonPath('code', 'forbidden_transition');
+    }
+
+    public function test_verificador_bloquea_pasantia_con_mas_de_20_horas(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->first();
+        $res = $this->as('admin@unlpam.example')->getJson("/api/agreements/{$a->id}/compliance")->assertOk();
+        $this->assertTrue($res->json('blocking'));
+        $this->assertContains('weekly_hours', collect($res->json('data'))->where('level', 'error')->pluck('code')->all());
+    }
+
+    public function test_aprobacion_bloqueada_por_observacion_pendiente(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->first();
+        $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a->id}/transition", ['to' => 'aprobado', 'reason' => 'Aprobación'])
+            ->assertStatus(422)->assertJsonPath('code', 'pending_observations');
+    }
+
+    public function test_especifico_solo_se_enmarca_en_marco_compatible(): void
+    {
+        $esp = Agreement::where('code', 'CE-COL-2026-052')->first();           // específico de colaboración
+        $marcoPas = Agreement::where('code', 'CM-PAS-2024-012')->first();      // marco de pasantía
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$esp->id}/links", ['related_id' => $marcoPas->id, 'relation' => 'enmarca'])
+            ->assertStatus(422)->assertJsonPath('code', 'incompatible_framework');
+    }
+
+    public function test_adenda_no_modifica_el_registro_anterior(): void
+    {
+        $original = Agreement::where('code', 'CE-COL-2025-031')->first();
+        $before = $original->only(['title', 'ends_at', 'status', 'version']);
+        $this->as('admin@unlpam.example')->postJson('/api/agreements', [
+            'title' => 'Adenda de prueba sobre suelos', 'type' => 'adenda', 'unit_id' => $original->unit_id,
+            'related_id' => $original->id, 'relation' => 'modifica',
+        ])->assertCreated();
+        $this->assertEquals($before, $original->fresh()->only(['title', 'ends_at', 'status', 'version']));
+    }
+}

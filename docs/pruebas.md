@@ -1,0 +1,36 @@
+# Pruebas y limitaciones conocidas
+
+## Pruebas automáticas de la API
+
+`cd backend && php artisan test`: 23 pruebas de integración con SQLite en memoria y disco de archivos simulado.
+
+| Archivo | Qué verifica |
+|---|---|
+| `AuthAndScopeTest` | Login correcto e incorrecto; todas las rutas exigen sesión; un usuario de unidad solo ve su unidad; ficha ajena → 403; las estadísticas respetan el alcance; el rol consulta no puede crear |
+| `AgreementRulesTest` | Código único y estado borrador al crear; edición con versión vieja → 409 sin sobrescribir; no se envía a revisión con una sola parte; circuito completo con fundamentos; el rol revisión no registra firmas; el verificador bloquea más de 20 h; una observación pendiente bloquea la aprobación; marco incompatible rechazado; la adenda no modifica el original |
+| `DocumentsExportQrTest` | Rechazo de archivos que no son PDF; versionado y SHA-256; descarga con permiso y auditada; neutralización de fórmulas en CSV; la exportación solo incluye lo autorizado; QR opaco que respeta permisos; conflicto de versión en la sincronización; el escaneo de alertas no duplica |
+
+## Verificación de los clientes
+
+- Web: `npm run build` (compila, revisa tipos y lint) y `npx tsc --noEmit`.
+- App: `npx tsc --noEmit` y `npx expo export --platform android` (genera el bundle completo).
+
+## Escenarios para pruebas con usuarios (DCU)
+
+| # | Tarea | Perfil | Criterio de éxito | Qué registrar |
+|---|---|---|---|---|
+| 1 | Encontrar los convenios de Agronomía que vencen en 90 días y exportarlos | Consulta | Llega al CSV en menos de 1 minuto | Tiempo, errores, filtros usados |
+| 2 | Cargar un específico de pasantía con pasante, tutor y PDF, y enviarlo a revisión | Gestión | Queda en revisión sin ayuda | Tiempo, campos con error, dudas |
+| 3 | Revisar `CE-PAS-2026-044`, entender por qué no se puede aprobar y devolverlo | Revisión | Identifica el motivo y lo devuelve con observación | Si lee el verificador, tiempo |
+| 4 | Registrar la firma de un convenio aprobado | Gestión | Fecha correcta y fundamento | Errores de fecha |
+| 5 | Desde el teléfono, abrir un convenio escaneando su QR | Cualquiera | Abre la ficha en menos de 15 s | Problemas con permisos o cámara |
+| 6 | Navegar todo el registro solo con teclado y lector de pantalla | Cualquiera | Completa la búsqueda y abre una ficha | Barreras de accesibilidad |
+
+## Limitaciones conocidas
+
+- No hay firma digital, validación jurídica, OCR, envío de correos ni integración con SUDOCU u otros sistemas de la UNLPam (fuera del alcance del TP).
+- Las notificaciones de la app son **locales**: se generan cuando la app consulta las alertas. Las push remotas requieren un servicio de envío (FCM/APNs).
+- La app es de consulta. La edición, la carga de PDFs y el circuito de revisión se hacen desde la web.
+- La cola de escritura sin conexión de la web cubre altas y ediciones de ficha. Partes, documentos y transiciones requieren conexión.
+- Las coordenadas de las sedes son aproximadas y sirven solo para la demostración. Se ajustan en `campuses`.
+- Los límites del verificador de pasantías son configurables (`config/convenios.php`) y deben validarse con el área responsable antes de un uso real.
