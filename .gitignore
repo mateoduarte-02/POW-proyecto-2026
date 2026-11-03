@@ -7,6 +7,11 @@ web-build/
 *.log
 .env
 .env.local
+*.apk
+*.aab
+*.jks
+*.keystore
+.vscode/
 backend/storage/app/private/*
 !backend/storage/app/private/.gitignore
 backend/storage/framework/**/*

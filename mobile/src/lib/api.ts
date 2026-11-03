@@ -6,7 +6,18 @@ import * as SecureStore from 'expo-secure-store';
  * El token se guarda en el almacenamiento seguro del sistema (Keychain/Keystore).
  * Emulador Android: 10.0.2.2 apunta al localhost de la computadora.
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'http://10.0.2.2:8000/api').replace(/\/$/, '');
+function resolveApiUrl(): string {
+  // 1. Variable de entorno: tiene prioridad si alguien quiere forzar otra URL
+  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
+
+  // 2. Expo Go: la app se sirve desde la IP de la PC, y la API está en esa misma PC
+  const hostUri = Constants.expoConfig?.hostUri; // ej. "192.168.1.35:8081"
+  if (hostUri) return `http://${hostUri.split(':')[0]}:8000/api`;
+
+  // 3. Valor de app.json (queda como respaldo)
+  return (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? 'http://10.0.2.2:8000/api';
+}
+export const API_URL = resolveApiUrl().replace(/\/$/, '');
 const TOKEN_KEY = 'convenios.token';
 
 export class ApiError extends Error {
