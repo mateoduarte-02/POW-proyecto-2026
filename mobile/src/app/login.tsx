@@ -25,7 +25,19 @@ export default function LoginScreen() {
     setBusy(true);
     try { await login(email.trim(), password); }
     catch (e) {
-      setError(e instanceof OfflineError ? 'No hay conexión con el servidor. Revisá la dirección de la API en app.json.' : e instanceof ApiError && e.status === 429 ? e.message : 'Correo o contraseña incorrectos.');
+      if (e instanceof OfflineError) {
+        setError('No hay conexión con el servidor. Revisá la dirección de la API en app.json.');
+      } else if (e instanceof ApiError && (e.status === 401 || e.status === 422)) {
+        setError('Correo o contraseña incorrectos.');
+      } else if (e instanceof ApiError && e.status === 404) {
+        setError('La API no tiene la ruta de inicio móvil. Reiniciá el servidor backend para que cargue los cambios.');
+      } else if (e instanceof ApiError && (e.status === 429 || e.status === 503)) {
+        setError(e.message);
+      } else if (e instanceof ApiError && e.status >= 500) {
+        setError(`Error del servidor (${e.status}). Aplicá las migraciones pendientes y revisá backend\\storage\\logs\\laravel.log.`);
+      } else {
+        setError(e instanceof ApiError ? e.message : 'No se pudo iniciar sesión. Revisá los datos e intentá nuevamente.');
+      }
     } finally { setBusy(false); }
   };
 
@@ -52,7 +64,7 @@ export default function LoginScreen() {
           <TextInput accessibilityLabelledBy="lbl-pass" accessibilityLabel="Contraseña" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="password" onSubmitEditing={submit} returnKeyType="go" style={input} />
         </View>
         <Button label={busy ? 'Ingresando…' : 'Ingresar'} onPress={submit} loading={busy} />
-        <AppText variant="sub" style={{ marginTop: 'auto' }}>Después vas a configurar un PIN y, si tu teléfono lo permite, el desbloqueo biométrico. Datos de demostración ficticios.</AppText>
+        <AppText variant="sub" style={{ marginTop: 'auto' }}>Después de tu contraseña vas a verificar un código enviado por correo. Luego podrás configurar un PIN y, si tu teléfono lo permite, el desbloqueo biométrico.</AppText>
       </ScrollView>
     </KeyboardAvoidingView>
   );

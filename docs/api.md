@@ -6,6 +6,8 @@ Todas las rutas, salvo `POST /auth/login`, requieren el encabezado `Authorizatio
 
 ## Errores
 
+Los endpoints públicos de autenticación son `POST /auth/login` (web), `POST /auth/mobile/login` y `POST /auth/mfa/verify`; las demás rutas requieren token.
+
 | Código | Cuándo | Cuerpo |
 |---|---|---|
 | 401 | Sin token o token vencido | `{ "message": "Sesión vencida o no iniciada.", "code": "unauthenticated" }` |
@@ -27,9 +29,13 @@ Códigos de regla de negocio (`code`):
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/auth/login` | `{ email, password, device_name? }` → `{ token, expires_at, user }`. Límite: 5 intentos por minuto. |
+| POST | `/auth/login` | Login de la web sin cambios: `{ email, password, device_name? }` → `{ token, expires_at, user }`. Límite: 5 intentos por minuto. |
+| POST | `/auth/mobile/login` | `{ email, password, device_name?, push_token? }` → `{ mfa_required, email, expires_at, push_sent, push_status }`. Envía un código de 6 dígitos por correo, válido 5 minutos. También lo envía por push al token presentado solo si ya fue registrado tras verificar el correo. `push_status`: `sent`, `device_not_registered`, `token_unavailable`, `provider_rejected` o `provider_unavailable`. Límite: 5 intentos por minuto. |
+| POST | `/auth/mfa/verify` | `{ email, code, device_name?, push_token? }` → `{ token, expires_at, user }`. Si el código es válido, registra el token Expo del teléfono para futuros avisos MFA. El código se puede intentar hasta 5 veces; límite adicional de 10 solicitudes por minuto. |
 | GET | `/auth/me` | Usuario actual: `{ user: { id, name, email, role, unit, scope } }` |
 | POST | `/auth/logout` | Revoca el token actual. |
+
+El código MFA se guarda como hash. En desarrollo `MAIL_MAILER=log` escribe el correo en `backend/storage/logs/laravel.log`; para entregar el código del primer ingreso de cada teléfono sin consultar el log hay que configurar SMTP en el `.env` del backend. El token Expo solo se registra después de verificar el código por correo; reinstalar la app puede generar otro token y requiere verificar el correo otra vez en ese dispositivo. Sin permiso de notificaciones, proyecto EAS o token válido, el login por correo sigue disponible y `push_sent` será `false`.
 
 ## Catálogos
 
@@ -127,8 +133,8 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 
 ## Panel — `/dashboard`
 
-`GET /dashboard` → totales, convenios por estado, por tipo, por unidad y por año de firma, próximos a vencer, vencidos y personas únicas.
-Todo se calcula dentro del alcance del usuario.
+`GET /dashboard` → totales (incluidos los firmados en los últimos 12 meses), convenios por estado, por tipo, por unidad y por año de firma, próximos a vencer, vencidos, hasta 10 movimientos recientes y hasta 10 convenios aprobados pendientes de firma. La lista de pendientes solo se entrega a roles `admin` y `gestion`.
+Todo se calcula dentro del alcance del usuario. Los movimientos se limitan a convenios visibles para quien consulta.
 
 ## Alertas — `/alerts`
 

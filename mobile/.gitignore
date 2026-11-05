@@ -19,6 +19,10 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# Firebase Admin / FCM service-account private keys; never commit these.
+*service-account*.json
+*firebase-adminsdk*.json
+# google-services.json is client config required by teammates' Android builds; keep it tracked.
 
 # Metro
 .metro-health-check*

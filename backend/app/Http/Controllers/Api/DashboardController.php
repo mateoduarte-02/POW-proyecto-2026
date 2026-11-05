@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\AgreementResource;
 use App\Models\Agreement;
 use App\Models\AgreementPerson;
+use App\Models\StatusTransition;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,17 +34,28 @@ class DashboardController extends Controller
 
         $signed = $base()->where('status', AgreementStatus::Firmado->value);
         $current = (clone $signed)->where(fn ($q) => $q->whereNull('ends_at')->orWhereDate('ends_at', '>=', today()))->count();
+        $signedLastYear = (clone $signed)->whereDate('signed_at', '>=', today()->subYear())->count();
 
         $uniquePeople = AgreementPerson::whereHas('agreement', fn ($q) => $q->visibleTo($user))
             ->distinct('person_id')->count('person_id');
 
         $upcoming = $base()->with('unit')->filter(['expiring_days' => $window])->orderBy('ends_at')->limit(8)->get();
         $expired = $base()->with('unit')->filter(['expired' => true])->orderBy('ends_at')->limit(8)->get();
+        $recentMovements = StatusTransition::query()
+            ->whereHas('agreement', fn ($q) => $q->visibleTo($user))
+            ->with(['agreement.unit', 'user'])
+            ->latest('id')
+            ->limit(10)
+            ->get();
+        $pendingSignatures = $user->hasRole('admin', 'gestion')
+            ? $base()->with('unit')->where('status', AgreementStatus::Aprobado->value)->orderBy('updated_at')->limit(10)->get()
+            : collect();
 
         return response()->json([
             'totals' => [
                 'all' => $base()->count(),
                 'signed' => (clone $signed)->count(),
+                'signed_last_year' => $signedLastYear,
                 'current' => $current,
                 'in_review' => (int) ($byStatus[AgreementStatus::Revision->value] ?? 0),
                 'expiring' => $base()->filter(['expiring_days' => $window])->count(),
@@ -56,6 +68,16 @@ class DashboardController extends Controller
             'by_signing_year' => $byYear->map(fn ($n, $y) => ['year' => (int) $y, 'n' => $n])->values(),
             'upcoming' => AgreementResource::collection($upcoming),
             'expired_list' => AgreementResource::collection($expired),
+            'recent_movements' => $recentMovements->map(fn (StatusTransition $transition) => [
+                'id' => $transition->id,
+                'from_status' => $transition->from_status,
+                'to_status' => $transition->to_status,
+                'reason' => $transition->reason,
+                'created_at' => $transition->created_at->toIso8601String(),
+                'user' => $transition->user?->name,
+                'agreement' => AgreementResource::make($transition->agreement),
+            ]),
+            'pending_signatures' => AgreementResource::collection($pendingSignatures),
             'alert_window_days' => $window,
             'scope' => $user->isGlobal() ? 'global' : ($user->unit?->name),
         ]);

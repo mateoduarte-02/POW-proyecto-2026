@@ -81,6 +81,24 @@ Abrí la app con Expo Go escaneando el QR de la terminal.
 Cámara, ubicación, notificaciones locales, almacenamiento seguro y huella funcionan en Expo Go.
 Face ID en iOS requiere un *development build* (`npx expo run:ios`).
 
+El inicio móvil solicita un código MFA de 6 dígitos por correo antes de emitir el token. Con la configuración de demostración (`MAIL_MAILER=log`), el mensaje queda en `backend\storage\logs\laravel.log`; para entregarlo a una casilla real, configurá SMTP en `backend\.env`.
+
+Los teléfonos registrados reciben el mismo código MFA por push y por correo. Para registrar cada teléfono hay que verificar por correo su primer inicio; después recibirá por push los códigos de sus siguientes inicios. Así, un token push no verificado no puede usarse para redirigir el MFA a otro dispositivo. Para evitar consultar el log durante ese primer ingreso, configurá SMTP en `backend\.env`.
+
+Las notificaciones locales de prueba funcionan en Expo Go; las remotas (como el código MFA) no funcionan en Expo Go para Android desde SDK 53. El proyecto ya incluye el ID EAS y un perfil `development`. Para habilitar push remoto en Android:
+
+1. En Firebase Console, creá una app Android con el package `ar.edu.unlpam.convenios.demo` y descargá `google-services.json`. Colocalo en `mobile\google-services.json`; `mobile\app.json` ya apunta a esa ruta. Este archivo de configuración del cliente es distinto de la clave privada de cuenta de servicio FCM v1.
+2. Desde `mobile`, iniciá sesión con la cuenta EAS que tiene acceso al proyecto (`npx eas-cli@latest login`) y verificá en EAS Project > Credentials > Android que esté cargada la clave privada de cuenta de servicio FCM v1. Esa clave es para que Expo envíe pushes; no la copies al repositorio ni la uses como `google-services.json`.
+3. Generá el *development build*: `npx eas-cli@latest build --profile development --platform android`.
+4. Instalá el APK resultante en cada teléfono, aceptá los permisos y usá la app instalada (no Expo Go). Cada integrante debe verificar una vez el código del correo en ese teléfono para registrarlo; los siguientes códigos llegarán por push.
+
+El proyecto debe estar asociado a EAS (`expo.extra.eas.projectId` y `expo.owner` en `mobile\app.json`). Si EAS pide configurar el proyecto, usá el UUID existente `1bf099d5-9937-42b8-94dd-f5df557e7c44`; no crees otro proyecto.
+El registro MFA se asocia al token push de esa instalación. Después de instalar o reinstalar un build, verificá otra vez el primer código recibido por correo en ese teléfono para registrar su token actual. Si falla, la pantalla MFA muestra la causa (`device_not_registered`, permiso, token o rechazo de Expo); los rechazos del proveedor también quedan en `backend\storage\logs\laravel.log` sin guardar el código MFA ni el token push.
+
+En **Avisos** hay tres botones para simular una cancelación, un convenio pendiente de firma y novedades. Cada botón programa una notificación local inmediata solo en el teléfono que lo pulsó; no modifica convenios ni espera un período de tiempo. Al tocarla se abre la sección relacionada, incluso si la app estaba cerrada. Los compañeros pueden probarlas desde sus propios teléfonos.
+
+El inicio muestra hasta 10 movimientos recientes y, para Administración y Gestión, hasta 10 convenios aprobados pendientes de firma. Las listas respetan el alcance de la cuenta.
+
 ## Usuarios de prueba
 
 Todos usan la contraseña `Demo1234!`.

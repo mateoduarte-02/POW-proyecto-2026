@@ -2,11 +2,11 @@
 
 ## Pruebas automáticas de la API
 
-`cd backend && php artisan test`: 23 pruebas de integración con SQLite en memoria y disco de archivos simulado.
+`cd backend && php artisan test`: 24 pruebas de integración con SQLite en memoria y disco de archivos simulado.
 
 | Archivo | Qué verifica |
 |---|---|
-| `AuthAndScopeTest` | Login correcto e incorrecto; todas las rutas exigen sesión; un usuario de unidad solo ve su unidad; ficha ajena → 403; las estadísticas respetan el alcance; el rol consulta no puede crear |
+| `AuthAndScopeTest` | Login con verificación MFA por correo antes de emitir token; el token push se registra solo tras verificar el correo y el código llega por push en inicios posteriores; credenciales inválidas; todas las rutas exigen sesión; un usuario de unidad solo ve su unidad; ficha ajena → 403; las estadísticas respetan el alcance; el rol consulta no puede crear |
 | `AgreementRulesTest` | Código único y estado borrador al crear; edición con versión vieja → 409 sin sobrescribir; no se envía a revisión con una sola parte; circuito completo con fundamentos; el rol revisión no registra firmas; el verificador bloquea más de 20 h; una observación pendiente bloquea la aprobación; marco incompatible rechazado; la adenda no modifica el original |
 | `DocumentsExportQrTest` | Rechazo de archivos que no son PDF; versionado y SHA-256; descarga con permiso y auditada; neutralización de fórmulas en CSV; la exportación solo incluye lo autorizado; QR opaco que respeta permisos; conflicto de versión en la sincronización; el escaneo de alertas no duplica |
 
@@ -14,6 +14,8 @@
 
 - Web: `npm run build` (compila, revisa tipos y lint) y `npx tsc --noEmit`.
 - App: `npx tsc --noEmit` y `npx expo export --platform android` (genera el bundle completo).
+- Notificaciones locales: se prueban en Expo Go o en un build nativo. Push MFA con la app cerrada en Android: requiere FCM v1 configurado en EAS, un development build instalado y que el teléfono haya completado antes una verificación MFA por correo; Expo Go no admite push remoto desde SDK 53.
+- En **Avisos**, los botones de simulación generan notificaciones locales inmediatas solo en el dispositivo actual. Probá las tres con la app abierta y luego cerrada; al tocarlas deben volver a abrirla y navegar a Convenios, Inicio o Avisos.
 
 ## Escenarios para pruebas con usuarios (DCU)
 
@@ -28,8 +30,8 @@
 
 ## Limitaciones conocidas
 
-- No hay firma digital, validación jurídica, OCR, envío de correos ni integración con SUDOCU u otros sistemas de la UNLPam (fuera del alcance del TP).
-- Las notificaciones de la app son **locales**: se generan cuando la app consulta las alertas. Las push remotas requieren un servicio de envío (FCM/APNs).
+- No hay firma digital, validación jurídica, OCR, correo automático de alertas de convenios ni integración con SUDOCU u otros sistemas de la UNLPam (fuera del alcance del TP). El único correo del sistema es el código MFA de inicio de sesión.
+- Las alertas de convenios en la app son **locales** y se generan cuando consulta la API. El MFA puede enviar el código por push a dispositivos previamente verificados; registrar cada teléfono requiere validar por correo el primer inicio. El push requiere un proyecto EAS compartido, build nativo y credenciales de notificaciones Android/iOS.
 - La app es de consulta. La edición, la carga de PDFs y el circuito de revisión se hacen desde la web.
 - La cola de escritura sin conexión de la web cubre altas y ediciones de ficha. Partes, documentos y transiciones requieren conexión.
 - Las coordenadas de las sedes son aproximadas y sirven solo para la demostración. Se ajustan en `campuses`.

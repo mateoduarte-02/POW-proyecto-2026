@@ -1,22 +1,26 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AppText } from '@/components/atoms/AppText';
+import { Card } from '@/components/atoms/Card';
 import { Banner } from '@/components/molecules/Banner';
+import { ListRow } from '@/components/molecules/ListRow';
 import { StatTile } from '@/components/molecules/StatTile';
 import { AgreementList } from '@/components/organisms/AgreementList';
 import { ScreenHeader } from '@/components/organisms/ScreenHeader';
 import { SedeCard } from '@/components/organisms/SedeCard';
 import { api, OfflineError } from '@/lib/api';
+import { fmtDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { cacheAgreements, cachedAgreements } from '@/lib/storage';
+import { cacheDashboard, cachedAgreements, cachedDashboard } from '@/lib/storage';
 import { useTheme } from '@/lib/theme';
-import type { Agreement } from '@/lib/types';
+import type { Agreement, Dashboard } from '@/lib/types';
 
-interface Dashboard { totals: { current: number; in_review: number; expiring: number; expired: number }; upcoming: Agreement[]; expired_list: Agreement[]; by_unit: { id: number; n: number }[] }
+const STATUS: Record<string, string> = { borrador: 'Borrador', revision: 'En revisión', aprobado: 'Aprobado', firmado: 'Firmado', rescindido: 'Rescindido', archivado: 'Archivado' };
 
 export default function HomeScreen() {
   const { user } = useSession();
+  const canSign = user?.role === 'admin' || user?.role === 'gestion';
   const { c } = useTheme();
   const params = useLocalSearchParams<{ qrTimeout?: string }>();
   const [d, setD] = useState<Dashboard | null>(null);
@@ -27,16 +31,31 @@ export default function HomeScreen() {
   const load = useCallback(async () => {
     try {
       const r = await api.get<Dashboard>('/dashboard');
-      setD(r); setOffline(false); cacheAgreements([...r.upcoming, ...r.expired_list]);
+      setD(r); setOffline(false); await cacheDashboard(r);
     } catch (e) {
       if (e instanceof OfflineError) {
-        const list = await cachedAgreements();
+        const [snapshot, list] = await Promise.all([cachedDashboard(), cachedAgreements()]);
+        if (snapshot) {
+          setD(snapshot);
+          setOffline(true);
+          return;
+        }
         const soon = list.filter((a) => a.validity === 'por_vencer' || a.validity === 'vencido');
-        setD({ totals: { current: list.filter((a) => a.validity === 'vigente' || a.validity === 'por_vencer').length, in_review: list.filter((a) => a.status === 'revision').length, expiring: soon.filter((a) => a.validity === 'por_vencer').length, expired: soon.filter((a) => a.validity === 'vencido').length }, upcoming: soon, expired_list: [], by_unit: [] });
+        setD({
+          totals: {
+            current: list.filter((a) => a.validity === 'vigente' || a.validity === 'por_vencer').length,
+            in_review: list.filter((a) => a.status === 'revision').length,
+            expiring: soon.filter((a) => a.validity === 'por_vencer').length,
+            expired: soon.filter((a) => a.validity === 'vencido').length,
+            signed_last_year: null,
+          },
+          upcoming: soon, expired_list: [], by_unit: [], recent_movements: [],
+          pending_signatures: canSign ? list.filter((a) => a.status === 'aprobado') : [],
+        });
         setOffline(true);
       }
     }
-  }, []);
+  }, [canSign]);
 
   useFocusEffect(useCallback(() => { load(); setTimeoutMsg(params.qrTimeout === '1'); }, [load, params.qrTimeout]));
 
@@ -54,6 +73,32 @@ export default function HomeScreen() {
           <StatTile value={d?.totals.current ?? '–'} label="Vigentes" />
           <StatTile value={d?.totals.in_review ?? '–'} label="En revisión" />
           <StatTile value={d?.totals.expiring ?? '–'} label="Por vencer" tone={d?.totals.expiring ? 'warn' : undefined} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <StatTile value={d?.totals.signed_last_year ?? '–'} label="Firmados último año" />
+          <StatTile value={d?.pending_signatures.length ?? '–'} label="Pendientes de firma" />
+        </View>
+        <View style={{ gap: 8 }}>
+          <AppText variant="eyebrow" accessibilityRole="header">Mis pendientes de firma</AppText>
+          <AgreementList items={d?.pending_signatures ?? []} empty="No tenés convenios pendientes de firma." />
+        </View>
+        <View style={{ gap: 8 }}>
+          <AppText variant="eyebrow" accessibilityRole="header">Últimos movimientos</AppText>
+          {d?.recent_movements.length ? (
+            <Card>
+              {d.recent_movements.map((movement, index) => (
+                <ListRow
+                  key={movement.id}
+                  eyebrow={movement.agreement.code}
+                  title={movement.agreement.title}
+                  subtitle={`${STATUS[movement.to_status] ?? movement.to_status} · ${fmtDate(movement.created_at)}${movement.user ? ` · ${movement.user}` : ''}`}
+                  last={index === d.recent_movements.length - 1}
+                  onPress={() => router.push(`/convenio/${movement.agreement.id}`)}
+                  accessibilityLabel={`${movement.agreement.code}, ${movement.agreement.title}, ${STATUS[movement.to_status] ?? movement.to_status}, ${fmtDate(movement.created_at)}`}
+                />
+              ))}
+            </Card>
+          ) : <Card style={{ padding: 20, alignItems: 'center' }}><AppText variant="sub">No hay movimientos recientes.</AppText></Card>}
         </View>
         <View style={{ gap: 8 }}>
           <AppText variant="eyebrow" accessibilityRole="header">Plazos próximos y vencidos</AppText>
