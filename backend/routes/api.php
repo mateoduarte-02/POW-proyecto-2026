@@ -19,9 +19,12 @@ use Illuminate\Support\Facades\Route;
 | API REST — Sistema de Gestión de Convenios UNLPam
 | Todas las rutas, salvo el login, requieren token Bearer (Sanctum).
 | La autorización por rol y unidad se valida en cada controlador (policies).
+| Rutas públicas: login web, inicio móvil y verificación MFA.
 */
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/auth/mobile/login', [AuthController::class, 'mobileLogin'])->middleware('throttle:login');
+Route::post('/auth/mfa/verify', [AuthController::class, 'verifyMfa'])->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Sesión

@@ -18,3 +18,12 @@ export interface AlertItem {
   id: number; kind: string; title: string; body: string; read: boolean; created_at: string; link: string | null;
   agreement: { id: number; code: string; title: string; type_label: string; status_label: string } | null;
 }
+
+export interface Dashboard {
+  totals: { current: number; in_review: number; expiring: number; expired: number; signed_last_year: number | null };
+  upcoming: Agreement[];
+  expired_list: Agreement[];
+  by_unit: { id: number; n: number }[];
+  recent_movements: { id: number; from_status: string | null; to_status: string; reason: string; created_at: string; user: string | null; agreement: Agreement }[];
+  pending_signatures: Agreement[];
+}

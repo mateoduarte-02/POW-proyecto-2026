@@ -60,7 +60,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 
 | Requisito | Implementación |
 |---|---|
-| Autenticación para todo | Todas las rutas salvo `POST /auth/login` usan `auth:sanctum`. Web y app no tienen pantallas públicas. |
+| Autenticación para todo | Las rutas de datos requieren `auth:sanctum`; el login web, el inicio móvil y la verificación MFA son públicos. |
 | Sesión | Token Bearer con vencimiento (8 h, configurable). La web cierra la sesión tras 30 min de inactividad. El usuario desactivado pierde sus tokens en el momento. |
 | CSRF o equivalente | La API no usa cookies de sesión: el token viaja solo en `Authorization`, así que un sitio de terceros no puede generar peticiones autenticadas. CORS se limita al origen de la web (`CORS_ALLOWED_ORIGINS`). |
 | Fuerza bruta | Límite de 5 intentos de login por minuto por correo e IP. La app descarta la sesión tras 5 PIN incorrectos. |
@@ -71,7 +71,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 | Concurrencia | Bloqueo optimista con `version`: una edición basada en una versión vieja recibe 409 y no sobrescribe. |
 | Auditoría | `audit_logs` registra login, altas, ediciones, vínculos, cambios de estado (con su fundamento), observaciones, exportaciones, aperturas por QR y descargas. |
 | Privacidad | Datos de prueba mínimos y ficticios. Los DNI se enmascaran en listados. La ubicación se procesa en el teléfono y nunca se envía. Al cerrar sesión se borran la caché local, el PIN y el token. |
-| App móvil | Token en Keychain/Keystore (`expo-secure-store`). Del PIN se guarda solo su hash SHA-256 con sal. Bloqueo al volver de segundo plano tras 60 s. |
+| App móvil | MFA por código de correo antes de emitir el token; el código se guarda como hash y vence a los 5 minutos. Token en Keychain/Keystore (`expo-secure-store`). Del PIN se guarda solo su hash SHA-256 con sal. Bloqueo al volver de segundo plano tras 60 s. |
 
 ## 4. Trabajo sin conexión y sincronización
 
@@ -91,7 +91,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 "Conservar la del servidor" (descarta su cambio) o "Reaplicar mis cambios" (los reenvía sobre la versión actual).
 Las transiciones de estado, los documentos y la revisión requieren conexión, porque dependen de reglas que solo el servidor puede garantizar.
 
-**App (AsyncStorage):** guarda los convenios consultados y el perfil, para ver el inicio, la lista y las fichas sin conexión.
+**App (AsyncStorage):** guarda los convenios consultados, el perfil y la última copia del inicio para verlos sin conexión.
 La app es de consulta, así que no tiene cola de escritura.
 
 ## 5. Notificaciones
@@ -102,8 +102,8 @@ La app es de consulta, así que no tiene cola de escritura.
 - **Contenido mínimo:** código y título, tipo, estado o fecha y enlace a la ficha (`link`).
   Al abrir la ficha, el servidor vuelve a comprobar el permiso.
 - **Web:** contador en la barra lateral y la campana, más la pantalla *Alertas*.
-- **App:** consulta `GET /alerts?since=` al abrirse y cada 2 minutos mientras está activa, y muestra cada aviso nuevo como **notificación local**.
-  Al tocarla se abre la ficha. Las push remotas quedan como mejora: requieren un servicio de envío y credenciales FCM/APNs.
+- **App:** consulta `GET /alerts?since=` al abrirse y cada 2 minutos mientras está activa, y muestra cada aviso nuevo como **notificación local**. Al tocarla se abre la ficha.
+- **MFA móvil:** la API envía el código de verificación por correo y también por push al token presentado únicamente si ese dispositivo fue registrado tras una verificación por correo. El token Expo no se confía ni se registra antes de validar el código, ni se envía el código a otros dispositivos de la cuenta. Los avisos push pueden recibirse con la app cerrada; requieren un proyecto EAS compartido, un build nativo y credenciales de notificaciones Android/iOS.
 
 ## 6. Experiencia de uso y accesibilidad (WCAG 2.1 / ISO 9241-210)
 

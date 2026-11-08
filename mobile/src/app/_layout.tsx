@@ -18,7 +18,7 @@ function Gate() {
   useEffect(() => {
     if (phase === 'loading') return;
     const first = segments[0] as string | undefined;
-    const target = { signedOut: 'login', needsPin: 'pin-setup', locked: 'unlock', unlocked: null }[phase];
+    const target = { signedOut: 'login', mfa: 'mfa', needsPin: 'pin-setup', locked: 'unlock', unlocked: null }[phase];
     if (target && first !== target) router.replace(`/${target}` as never);
     if (!target && (first === 'login' || first === 'pin-setup' || first === 'unlock' || first === undefined)) router.replace('/(tabs)' as never);
   }, [phase, segments, router]);
@@ -32,6 +32,7 @@ function Gate() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="mfa" options={{ gestureEnabled: false }} />
         <Stack.Screen name="pin-setup" options={{ gestureEnabled: false }} />
         <Stack.Screen name="unlock" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="convenio/[id]" />

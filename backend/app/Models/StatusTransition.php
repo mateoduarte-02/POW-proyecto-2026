@@ -15,4 +15,9 @@ class StatusTransition extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function agreement(): BelongsTo
+    {
+        return $this->belongsTo(Agreement::class);
+    }
 }

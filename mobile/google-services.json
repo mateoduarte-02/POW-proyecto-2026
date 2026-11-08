@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1009130597060",
+    "project_id": "convenios-unlpam",
+    "storage_bucket": "convenios-unlpam.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1009130597060:android:277ad2a2ed6c86373bf791",
+        "android_client_info": {
+          "package_name": "ar.edu.unlpam.convenios.demo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnOg2WsoKwiMKan7eksryfeoD7E5pENOA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

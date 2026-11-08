@@ -32,6 +32,11 @@ if not exist ".env.local" copy ".env.example" ".env.local" >nul
 call npm install || goto error
 cd ..
 
+echo Instalando dependencias de la app movil...
+cd mobile
+call npm install || goto error
+cd ..
+
 echo.
 echo Instalacion terminada. Ahora ejecuta iniciar.bat
 pause
