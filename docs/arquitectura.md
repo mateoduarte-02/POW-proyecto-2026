@@ -49,12 +49,8 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 - **Resolución estructurada.** Los actos se identifican por órgano emisor, número y año
   (Asamblea Universitaria, Consejo Superior, Rector, Consejo Directivo, Decanato).
   Se guardan como tres campos y se muestran como "Resolución CS N.º 135/2021".
-- **Expediente / SUDOCU.** La UNLPam tramita expedientes en SUDOCU (Res. 249/2020).
-  Se registra la referencia como texto, sin integración, porque el alcance del TP la excluye.
-- **Pasantías.** Los límites del validador provienen de la Ley 26.427 y del Régimen de Prácticas Educativas Internas (Res. CS 135/2021):
-  hasta 20 h semanales, de 2 a 12 meses y hasta 10 pasantes por tutor/a.
-  Las prácticas internas se marcan con `is_internal`. Sus dos partes son la unidad receptora y la unidad académica de origen,
-  con lo cual se respeta la regla de "al menos dos partes".
+- **Expediente.** La UNLPam tramita expedientes en SUDOCU. Acá se guarda solo el número de expediente como texto, sin integración, porque el alcance del TP la excluye.
+- **Pasantías.** El verificador controla el máximo de 20 h semanales de la Ley 26.427 (art. 13). El valor se configura en `config/convenios.php`.
 
 ## 3. Seguridad
 
@@ -67,7 +63,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 | Autorización en servidor | `AgreementPolicy` + `scopeVisibleTo` en fichas, búsquedas, exportación, estadísticas, alertas, QR y descargas. Un usuario de unidad nunca recibe datos de otra unidad. |
 | Documentos | Solo PDF (extensión + MIME + firma binaria `%PDF-`), máximo 20 MB, nombre aleatorio en disco privado (`serve: false`), descarga autenticada y auditada, SHA-256 registrado. Nunca se sobrescriben: cada carga es una versión nueva. |
 | CSV | Se neutraliza la inyección de fórmulas: las celdas que empiezan con `= + - @` o tabulación se anteponen con `'`. |
-| QR | Contiene `UNLPAM-CONV:` + un token aleatorio de 40 caracteres, sin datos del convenio. Se puede regenerar para invalidar el anterior. Si el usuario no tiene permiso, la API responde 404 para no revelar que el convenio existe. |
+| QR | Contiene `UNLPAM-CONV:` + un token aleatorio de 40 caracteres, sin datos del convenio. La API permite regenerarlo para invalidar el anterior (la web no lo ofrece). Si el usuario no tiene permiso, la API responde 404 para no revelar que el convenio existe. |
 | Concurrencia | Bloqueo optimista con `version`: una edición basada en una versión vieja recibe 409 y no sobrescribe. |
 | Auditoría | `audit_logs` registra login, altas, ediciones, vínculos, cambios de estado (con su fundamento), observaciones, exportaciones, aperturas por QR y descargas. |
 | Privacidad | Datos de prueba mínimos y ficticios. Los DNI se enmascaran en listados. La ubicación se procesa en el teléfono y nunca se envía. Al cerrar sesión se borran la caché local, el PIN y el token. |
@@ -150,30 +146,16 @@ En el teléfono, las tareas son breves y contextuales.
 
 ## 9. Innovación: verificador de requisitos
 
-**Necesidad.** El revisor descubre tarde, ya en la revisión, problemas que se podían detectar al cargar el convenio.
-Por ejemplo: una pasantía con más horas que las permitidas, un tutor con demasiados pasantes, un firmante que no estaba en funciones o una adenda sin el instrumento que modifica.
-Cada devolución agrega días al trámite.
+**Necesidad.** El revisor descubre tarde, ya en la revisión, problemas que se podían detectar al cargar el convenio: que falte una parte, que no esté el PDF principal o que una pasantía tenga más horas que las permitidas. Cada devolución agrega días al trámite.
 
-**Solución.** `ComplianceChecker` evalúa el convenio y devuelve controles clasificados en tres niveles:
-- **Bloqueantes:**
-  - menos de 2 partes;
-  - falta el documento principal;
-  - fechas incoherentes;
-  - adenda sin el instrumento que modifica;
-  - pasante con más de 20 h semanales;
-  - duración fuera de 2 a 12 meses;
-  - tutor con más de 10 pasantes activos.
-- **Advertencias:**
-  - específico sin marco vinculado;
-  - falta póliza de seguro o tutor;
-  - firmante fuera de su período de funciones a la fecha de firma.
-- **Cumplidos.**
+**Solución.** `ComplianceChecker` revisa tres reglas y las muestra en la ficha y en la bandeja de revisión:
+1. Al menos **dos partes** registradas.
+2. **Documento principal** adjunto en PDF.
+3. En pasantías, ningún pasante con más de **20 h semanales** (Ley 26.427, art. 13).
 
-La aprobación se rechaza en el servidor si hay bloqueantes. Web y app muestran el mismo resultado.
+Si alguna no se cumple, el servidor rechaza la aprobación y la web explica cuál falta.
 
-**Validación con escenarios.** Los datos de prueba incluyen `CE-PAS-2026-044`, con una pasante de 24 h semanales.
-El verificador lo marca y la bandeja de revisión deshabilita "Aprobar".
-Las pruebas automáticas `test_verificador_bloquea_pasantia_con_mas_de_20_horas` y `test_aprobacion_bloqueada_por_observacion_pendiente` lo comprueban.
+**Validación con escenarios.** Los datos de prueba incluyen `CE-PAS-2026-044`, con una pasante de 24 h semanales. El verificador lo marca y la bandeja de revisión deshabilita "Aprobar". La prueba automática `test_verificador_bloquea_pasantia_con_mas_de_20_horas` lo comprueba.
 
 ## 10. Sostenibilidad institucional (adaptación de monetización)
 
