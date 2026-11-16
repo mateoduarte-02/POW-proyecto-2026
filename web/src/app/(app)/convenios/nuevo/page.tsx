@@ -115,7 +115,7 @@ export default function NuevoConvenioPage() {
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <Link className="btn quiet" href="/convenios" style={{ alignSelf: 'flex-start', paddingLeft: 8, marginLeft: -8 }}><Icon name="left" />Volver al registro</Link>
-        <PageHeader title="Nuevo convenio" subtitle="Se guarda como borrador con código único. Después podrás completar partes, personas y documentos." />
+        <PageHeader title="Nuevo convenio" />
       </div>
       <form className="card" style={{ maxWidth: 920 }} onSubmit={save} noValidate>
         <fieldset style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 12, borderBottom: '1px solid var(--line)' }}>

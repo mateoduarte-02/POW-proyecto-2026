@@ -79,13 +79,13 @@ export default function RevisionPage() {
 
   return (
     <>
-      <PageHeader title="Bandeja de revisión" subtitle="Revisá la ficha y los documentos; aprobá o devolvé para corrección con observaciones." />
+      <PageHeader title="Bandeja de revisión" />
       {error && <ErrorBox message={error} onRetry={loadQueue} />}
       {!isReviewer && <div className="banner warn"><Icon name="shield" /><span>Tu rol puede consultar la bandeja, pero solo el equipo revisor aprueba o devuelve.</span></div>}
 
       <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <section className="card" style={{ flex: '1 1 300px', overflow: 'hidden' }} aria-labelledby="h-cola">
-          <div className="card-h"><h2 id="h-cola">En revisión</h2><span className="count" style={{ marginLeft: 0 }}>{queue?.length ?? 0}</span></div>
+          <div className="card-h"><h2 id="h-cola">En revisión</h2><span className="tag">{queue?.length ?? 0}</span></div>
           {!queue && <Loading />}
           {queue?.length === 0 && <Empty icon="check" title="Bandeja al día" text="No quedan convenios por revisar." />}
           {queue?.map((a) => (

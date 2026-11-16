@@ -15,7 +15,7 @@ import { cacheAgreements, cachedAgreement, enqueue } from '@/lib/offline';
 import { useToast } from '@/lib/toast';
 import type { Agreement, Status } from '@/lib/types';
 
-const TABS = [['datos', 'Datos generales'], ['partes', 'Partes'], ['personas', 'Personas'], ['docs', 'Documentos'], ['vinculos', 'Vínculos'], ['obs', 'Observaciones'], ['hist', 'Historial']] as const;
+const TABS = [['datos', 'Datos'], ['partes', 'Partes'], ['personas', 'Personas'], ['docs', 'Documentos'], ['vinculos', 'Vínculos'], ['obs', 'Observaciones'], ['hist', 'Historial']] as const;
 type Tab = (typeof TABS)[number][0];
 
 const toDraft = (a: Agreement): AgreementDraft => ({

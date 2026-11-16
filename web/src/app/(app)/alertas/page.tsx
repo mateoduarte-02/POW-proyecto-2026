@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 import { fmtDateTime } from '@/lib/format';
 import type { AlertItem } from '@/lib/types';
 
@@ -19,7 +18,6 @@ const KIND: Record<string, { icon: string; tone: string; label: string }> = {
 };
 
 export default function AlertasPage() {
-  const { catalog } = useAuth();
   const [list, setList] = useState<AlertItem[] | null>(null);
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +34,7 @@ export default function AlertasPage() {
 
   return (
     <>
-      <PageHeader title="Alertas" subtitle={`Vencimientos, preavisos y cambios del circuito. Ventana de alerta: ${catalog?.alert_window_days ?? 90} días.`}
+      <PageHeader title="Alertas"
         actions={<>
           <button className="chip" aria-pressed={onlyUnread} onClick={() => setOnlyUnread((v) => !v)}>Solo sin leer</button>
           <button className="btn" onClick={markAll}>Marcar todas como leídas</button>
@@ -52,11 +50,13 @@ export default function AlertasPage() {
               <div className={`ico-box ${k.tone}`}><Icon name={k.icon} label={k.label} /></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 320px', minWidth: 0 }}>
                 <span style={{ fontWeight: al.read ? 400 : 600 }}>{al.title}</span>
-                <span className="sub">{al.agreement ? <><span className="mono">{al.agreement.code}</span> · {al.agreement.title} · {al.agreement.type_label} · {al.agreement.status_label}</> : al.body}</span>
-                <span className="sub">{al.body}</span>
+                {/* Datos mínimos del aviso: título del convenio, tipo, estado y la fecha relevante */}
+                {al.agreement && <span className="sub">{al.agreement.title} · {al.agreement.type_label} · {al.agreement.status_label}</span>}
+                {/* Si el texto del aviso repite el título del convenio, no lo mostramos dos veces */}
+                {!(al.agreement && al.body.startsWith(al.agreement.title)) && <span className="sub">{al.body}</span>}
               </div>
               <span className="sub" style={{ flex: 'none' }}>{fmtDateTime(al.created_at)}</span>
-              {al.link && <Link className="btn" href={al.link.replace('/convenios/', '/convenios/')} onClick={() => markRead(al.id)}>Abrir ficha</Link>}
+              {al.link && <Link className="btn" href={al.link} onClick={() => markRead(al.id)}>Abrir ficha</Link>}
               {!al.read && <button className="btn quiet" onClick={() => markRead(al.id)} aria-label="Marcar como leída"><Icon name="check" /></button>}
             </div>
           );

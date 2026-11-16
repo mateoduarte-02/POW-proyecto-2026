@@ -100,7 +100,7 @@ export default function UsuariosPage() {
 
   return (
     <>
-      <PageHeader title="Usuarios y roles" subtitle="Quién puede ingresar al sistema, con qué rol y sobre qué unidad."
+      <PageHeader title="Usuarios y roles"
         actions={<button className="btn primary" onClick={openNew}><Icon name="plus" />Nuevo usuario</button>} />
 
       <section className="card" aria-labelledby="h-roles">
