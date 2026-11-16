@@ -17,6 +17,25 @@
 - Notificaciones locales: se prueban en Expo Go o en un build nativo. Push MFA con la app cerrada en Android: requiere FCM v1 configurado en EAS, un development build instalado y que el teléfono haya completado antes una verificación MFA por correo; Expo Go no admite push remoto desde SDK 53.
 - En **Avisos**, los botones de simulación generan notificaciones locales inmediatas solo en el dispositivo actual. Probá las tres con la app abierta y luego cerrada; al tocarlas deben volver a abrirla y navegar a Convenios, Inicio o Avisos.
 
+## Ensayo del flujo completo en la web (13/11/2026)
+
+Se recorrió el flujo de la demo de punta a punta en la web contra la API real (Laravel, base de prueba con los datos de demostración) con un script de Playwright:
+
+| Paso | Usuario | Resultado |
+|---|---|---|
+| Crear un específico de colaboración con una **institución nueva** y su representante desde *Nuevo convenio* | `gestion.fi@` | Borrador `CE-COL-2026-059` creado, con la contraparte registrada |
+| Agregar la parte UNLPam (Facultad de Ingeniería) con un **representante nuevo** | `gestion.fi@` | Dos partes registradas |
+| Vincular una persona responsable nueva | `gestion.fi@` | OK |
+| Adjuntar el PDF principal | `gestion.fi@` | OK, versión 1 con SHA-256 |
+| Enviar a revisión con revisora asignada | `gestion.fi@` | Estado *En revisión* |
+| Aprobar | `revision@` | Estado *Aprobado* |
+| Registrar la firma (fecha de hoy) | `gestion.fi@` | Estado *Firmado*, transiciones en el historial |
+| Crear un usuario de gestión, validar que pida unidad y cambiarle el rol | `admin@` | OK. El usuario nuevo ingresa y no ve *Usuarios* |
+
+Durante el ensayo se corrigieron dos errores:
+- Al tipear en un diálogo, el foco volvía al primer campo.
+- Después de las 21 h, la fecha de firma por defecto era la del día siguiente (UTC), y el servidor la rechazaba por futura.
+
 ## Escenarios para pruebas con usuarios (DCU)
 
 | # | Tarea | Perfil | Criterio de éxito | Qué registrar |
@@ -27,6 +46,18 @@
 | 4 | Registrar la firma de un convenio aprobado | Gestión | Fecha correcta y fundamento | Errores de fecha |
 | 5 | Desde el teléfono, abrir un convenio escaneando su QR | Cualquiera | Abre la ficha en menos de 15 s | Problemas con permisos o cámara |
 | 6 | Navegar todo el registro solo con teclado y lector de pantalla | Cualquiera | Completa la búsqueda y abre una ficha | Barreras de accesibilidad |
+
+### Planilla para registrar las pruebas
+
+Completar una fila por participante y tarea. Usar solo cuentas y datos ficticios. Estas pruebas las hace el grupo con personas reales; **no completar con datos inventados**.
+
+| Fecha | Participante (perfil, sin nombre) | Escenario # | Dispositivo | Tiempo | ¿Completó sin ayuda? | Errores y dudas | Problemas de accesibilidad | Mejora propuesta |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+| | | | | | | | | |
+| | | | | | | | | |
+
+Al final, resumir los 3 problemas más frecuentes y qué se cambió en el diseño a partir de ellos (iteración del DCU).
 
 ## Limitaciones conocidas
 

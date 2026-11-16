@@ -144,7 +144,6 @@ export default function RevisionPage() {
                   <div className="field" style={{ paddingTop: 6 }}>
                     <label className="label" htmlFor="obs">Nueva observación</label>
                     <textarea className="input" id="obs" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Describí qué debe corregir el equipo gestor" />
-                    <span className="help">Las observaciones quedan vinculadas al trámite y no son públicas.</span>
                   </div>
                   <div className="field">
                     <label className="label" htmlFor="reason">Fundamento de la aprobación (opcional)</label>

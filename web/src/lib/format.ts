@@ -34,6 +34,18 @@ export const ROLE_LABEL: Record<string, string> = {
   admin: 'Administración', gestion: 'Gestión', revision: 'Revisión', consulta: 'Consulta',
 };
 
+/** Qué puede hacer cada rol (se muestra en la administración de usuarios). */
+export const ROLE_HELP: Record<string, string> = {
+  admin: 'Todo lo de gestión y revisión en cualquier unidad; además archiva convenios y administra usuarios.',
+  gestion: 'Carga y edita los convenios de su unidad (partes, personas, documentos), los envía a revisión y registra la firma.',
+  revision: 'Revisa los convenios asignados: deja observaciones, los devuelve para corrección o los aprueba.',
+  consulta: 'Solo lectura: ve los convenios, el panel y los documentos de su alcance, sin modificar nada.',
+};
+
+export const ORG_KIND_LABEL: Record<string, string> = {
+  publica: 'Organismo público', privada: 'Empresa privada', universidad: 'Universidad', ong: 'ONG / fundación', otra: 'Otra',
+};
+
 export const RELATION_LABEL: Record<string, [string, string]> = {
   // [visto desde el instrumento nuevo, visto desde el antecedente]
   enmarca: ['Se enmarca en', 'Específico derivado'],

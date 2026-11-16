@@ -51,7 +51,7 @@ erDiagram
 | code | VARCHAR(24) | sí | único, generado | Código legible (`CE-PAS-2026-044`) |
 | title | VARCHAR(200) | sí | 5–200 caracteres | Título del instrumento |
 | type | VARCHAR(40) | sí | `marco_colaboracion`, `especifico_colaboracion`, `marco_pasantia`, `especifico_pasantia`, `adenda` | Tipo de instrumento |
-| is_internal | BOOLEAN | sí | predeterminado `false` | Práctica educativa interna (Res. CS 135/2021) |
+| is_internal | BOOLEAN | sí | predeterminado `false` | Marca de práctica interna (reservado; la web no lo usa) |
 | unit_id | FK units | sí | dentro del alcance del usuario | Unidad responsable |
 | object | TEXT | no | ≤ 5000 | Objeto |
 | scope | TEXT | no | ≤ 5000 | Alcance |
@@ -61,7 +61,7 @@ erDiagram
 | resolution_body | VARCHAR(30) | no | `asamblea`, `consejo_superior`, `rector`, `consejo_directivo`, `decanato`; obligatorio si hay número | Órgano que emitió la resolución |
 | resolution_number | INT | no | 1–99999; obligatorio con el órgano | Número de resolución |
 | resolution_year | SMALLINT | no | 1958 … año actual + 1 | Año de la resolución |
-| file_reference | VARCHAR(60) | no | | Expediente o referencia SUDOCU (solo texto) |
+| file_reference | VARCHAR(60) | no | | Número de expediente (solo texto) |
 | renewal_conditions | TEXT | no | ≤ 3000 | Condiciones de renovación |
 | confidentiality | ENUM | sí | `ninguna`, `estandar`, `reservada` | Cláusula de confidencialidad |
 | notes | TEXT | no | ≤ 3000 | Notas internas |
@@ -151,7 +151,7 @@ Regla: antes de enviar a revisión y de aprobar deben existir **al menos dos par
 | weekly_hours | TINYINT | no | Carga horaria. El verificador bloquea más de 20 h |
 | stipend_amount | DECIMAL(12,2) | no | Asignación estímulo |
 | insurance_policy | VARCHAR | no | Póliza de seguro (advertencia si falta) |
-| tutor_person_id | FK people | no | Tutor/a (bloqueo si supera 10 pasantes activos) |
+| tutor_person_id | FK people | no | Tutor/a de la pasantía |
 
 ### `agreement_links` — relaciones entre instrumentos
 

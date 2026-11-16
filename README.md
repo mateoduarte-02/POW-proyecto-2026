@@ -114,9 +114,9 @@ En la app, después de la contraseña se configura un PIN de 4 dígitos y, si el
 
 ## Recorrido sugerido para la demo
 
-1. **Web, como `gestion.fi@`:** crear un específico de pasantía, agregar contraparte y pasante, adjuntar el PDF principal y enviarlo a revisión.
+1. **Web, como `gestion.fi@`:** crear un convenio con **+ Crear nueva institución…** (y su representante), agregar la parte UNLPam, una persona y el PDF principal, y enviarlo a revisión. Como `revision@`, aprobarlo. Como `gestion.fi@`, registrar la firma.
 2. **Web, como `revision@`:** abrir *Revisión*. El convenio `CE-PAS-2026-044` aparece bloqueado por el verificador porque la pasante tiene 24 h semanales. Devolverlo con una observación.
-3. **Web, como `admin@`:** registrar la firma de `CM-COL-2026-018` (estado aprobado).
+3. **Web, como `admin@`:** registrar la firma de `CM-COL-2026-018` (estado aprobado) y, en *Usuarios*, crear un usuario y asignarle rol y unidad.
 4. **Concurrencia:** abrir el mismo borrador en dos pestañas y editar en ambas. La segunda recibe el aviso de conflicto.
 5. **Sin conexión:** cortar la red (DevTools → Offline) y editar un borrador. El cambio queda en *Sincronización* y se envía al reconectar.
 6. **App:** desbloquear con PIN, ver la sede detectada (o elegirla a mano) y escanear el QR de una ficha (botón *Código QR* en la web).
@@ -129,6 +129,8 @@ En la app, después de la contraseña se configura un PIN de 4 dígitos y, si el
 - [Modelo de datos](docs/modelo-datos.md): diccionario de datos, relaciones y reglas.
 - [Permisos y estados](docs/permisos-y-estados.md): matriz de permisos y circuito del trámite.
 - [Pruebas y limitaciones](docs/pruebas.md)
+- [Manual breve de uso (web)](docs/manual-de-uso.md)
+- [Informe de indagación](docs/informe-indagacion.md): referencias relevadas, necesidades y justificación.
 
 ## Entrega
 

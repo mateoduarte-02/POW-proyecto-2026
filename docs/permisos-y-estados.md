@@ -19,6 +19,7 @@ El alcance se aplica en el servidor a fichas, búsquedas, exportaciones, estadí
 | Crear convenio (en unidades de su alcance) | ✔ | ✔ | — | — |
 | Editar la ficha (solo en borrador) | ✔ | ✔ | — | — |
 | Partes, personas, vínculos y documentos | ✔ | ✔ | — | — |
+| Crear instituciones contraparte y representantes | ✔ | ✔ | — | — |
 | Enviar a revisión (borrador → revisión) | ✔ | ✔ | — | — |
 | Agregar observaciones y marcarlas resueltas | ✔ | — | ✔ | — |
 | Responder observaciones | ✔ | ✔ | — | — |
@@ -28,9 +29,9 @@ El alcance se aplica en el servidor a fichas, búsquedas, exportaciones, estadí
 | Volver un aprobado a borrador | ✔ | — | — | — |
 | Rescindir (firmado → rescindido) | ✔ | ✔ | — | — |
 | Archivar | ✔ | — | — | — |
-| Regenerar el QR | ✔ | ✔ | — | — |
+| Regenerar el QR (solo por API) | ✔ | ✔ | — | — |
 | Ver la auditoría del convenio | ✔ | — | — | — |
-| Administrar usuarios | ✔ (global) | — | — | — |
+| Administrar usuarios, roles y alcance (pantalla *Usuarios*) | ✔ (global) | — | — | — |
 
 ## Circuito de estados
 

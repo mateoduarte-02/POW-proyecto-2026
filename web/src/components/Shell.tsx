@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -27,19 +27,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { theme, toggle } = useTheme();
   const toast = useToast();
   const path = usePathname();
-  const router = useRouter();
   const online = useOnline();
-  const [counts, setCounts] = useState({ review: 0, alerts: 0 });
+  const [alerts, setAlerts] = useState(0);
   const [pending, setPending] = useState(0);
-  const [q, setQ] = useState('');
 
   const refreshCounts = useCallback(async () => {
     try {
-      const [r, a] = await Promise.all([
-        api.get<{ data: unknown[] }>('/reviews'),
-        api.get<{ unread: number }>('/alerts', { unread: 1 }),
-      ]);
-      setCounts({ review: r.data.length, alerts: a.unread });
+      const a = await api.get<{ unread: number }>('/alerts', { unread: 1 });
+      setAlerts(a.unread);
     } catch { /* sin conexión */ }
   }, []);
 
@@ -59,18 +54,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, [online, toast]);
 
-  const nav = (href: string, label: string, icon: string, count?: number) => {
+  const nav = (href: string, label: string, icon: string) => {
     const active = href === '/' ? path === '/' : path.startsWith(href);
     return (
       <Link className="nav" href={href} aria-current={active ? 'page' : undefined}>
-        <Icon name={icon} />{label}{count ? <span className="count" aria-label={`${count} pendientes`}>{count}</span> : null}
+        <Icon name={icon} />{label}
       </Link>
     );
-  };
-
-  const onSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(`/convenios?q=${encodeURIComponent(q)}`);
   };
 
   const initials = user?.name.split(' ').map((p) => p[0]).slice(0, 2).join('') ?? '';
@@ -92,9 +82,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Principal" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {nav('/', 'Inicio', 'home')}
           {nav('/convenios', 'Convenios', 'file')}
-          {nav('/revision', 'Revisión', 'review', counts.review)}
-          {nav('/alertas', 'Alertas', 'bell', counts.alerts)}
-          {nav('/sincronizacion', 'Sincronización', 'sync', pending)}
+          {nav('/revision', 'Revisión', 'review')}
+          {nav('/alertas', 'Alertas', 'bell')}
+          {nav('/sincronizacion', 'Sincronización', 'sync')}
+          {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
         </nav>
         <div className="side-user" style={{ marginTop: 'auto', borderTop: '1px solid var(--line)', padding: '14px 6px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
           <div aria-hidden="true" style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 12.5, flex: 'none' }}>{initials}</div>
@@ -108,19 +99,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="main">
         <header className="topbar">
-          <form role="search" onSubmit={onSearch} style={{ position: 'relative', flex: '1 1 260px', maxWidth: 420 }}>
-            <span style={{ position: 'absolute', left: 10, top: 9, color: 'var(--ink-3)' }}><Icon name="search" /></span>
-            <label htmlFor="gsearch" className="sr-only">Buscar convenios</label>
-            <input id="gsearch" className="input" type="search" placeholder="Buscar por código, título o parte" style={{ paddingLeft: 34 }} value={q} onChange={(e) => setQ(e.target.value)} />
-          </form>
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
             {!online && (
               <span className="tag" style={{ gap: 6, color: 'var(--warn)', borderColor: 'var(--warn)' }} role="status">
                 <Icon name="wifiOff" size={14} />Sin conexión{pending ? ` · ${pending} pendientes` : ''}
               </span>
             )}
-            <Link className="iconbtn" href="/alertas" aria-label={`Alertas${counts.alerts ? `: ${counts.alerts} sin leer` : ''}`}>
-              <Icon name="bell" />{counts.alerts > 0 && <span className="pip" aria-hidden="true">{counts.alerts > 9 ? '9+' : counts.alerts}</span>}
+            <Link className="iconbtn" href="/alertas" aria-label={`Alertas${alerts ? `: ${alerts} sin leer` : ''}`}>
+              <Icon name="bell" />{alerts > 0 && <span className="pip" aria-hidden="true">{alerts > 9 ? '9+' : alerts}</span>}
             </Link>
             <button className="iconbtn" onClick={toggle} aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />

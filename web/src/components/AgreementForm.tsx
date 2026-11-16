@@ -48,7 +48,6 @@ export function AgreementFields({ d, set, errors, type }: {
 }) {
   const { user, units, catalog } = useAuth();
   const allowedUnits = user?.scope === 'global' ? units : units.filter((u) => u.id === user?.unit?.id);
-  const isFramework = type === 'marco_colaboracion' || type === 'marco_pasantia';
   const inv = (k: string) => (errors[k] ? { 'aria-invalid': true, 'aria-describedby': `${k}-err` } : {});
   const ta = (k: keyof AgreementDraft, rows = 3) => (
     <textarea className="input" id={k} rows={rows} value={d[k] as string} onChange={(e) => set({ [k]: e.target.value } as Partial<AgreementDraft>)} />
@@ -75,25 +74,16 @@ export function AgreementFields({ d, set, errors, type }: {
             <option value="reservada">Reservada</option>
           </select>
         </Field>
-        {type === 'especifico_pasantia' && (
-          <label style={{ gridColumn: '1 / -1', display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' }}>
-            <input type="checkbox" checked={d.is_internal} onChange={(e) => set({ is_internal: e.target.checked })} style={{ width: 18, height: 18, marginTop: 1 }} />
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontWeight: 500 }}>Práctica educativa interna</span>
-              <span className="help">Se realiza dentro de la propia UNLPam (Res. CS 135/2021). Las partes son la unidad receptora y la unidad académica de origen.</span>
-            </span>
-          </label>
-        )}
         <div style={{ gridColumn: '1 / -1' }}><Field id="object" label="Objeto">{ta('object')}</Field></div>
         <div style={{ gridColumn: '1 / -1' }}><Field id="scope" label="Alcance">{ta('scope', 2)}</Field></div>
         <div style={{ gridColumn: '1 / -1' }}>
-          <Field id="obligations" label="Obligaciones" help={isFramework ? 'En un convenio marco normalmente no hay obligaciones de hacer ni económicas directas.' : undefined}>{ta('obligations', 2)}</Field>
+          <Field id="obligations" label="Obligaciones">{ta('obligations', 2)}</Field>
         </div>
         <div style={{ gridColumn: '1 / -1' }}><Field id="termination_conditions" label="Condiciones de rescisión">{ta('termination_conditions', 2)}</Field></div>
         <Field id="legal_framework" label="Marco legal">
           <input className="input" id="legal_framework" value={d.legal_framework} onChange={(e) => set({ legal_framework: e.target.value })} placeholder={type?.includes('pasantia') ? 'Ley 26.427 de Pasantías Educativas' : ''} />
         </Field>
-        <Field id="file_reference" label="Expediente / referencia SUDOCU" help="Texto de referencia. No hay conexión con SUDOCU.">
+        <Field id="file_reference" label="Expediente">
           <input className="input" id="file_reference" value={d.file_reference} onChange={(e) => set({ file_reference: e.target.value })} placeholder="Expte. N.º 733/2026" maxLength={60} />
         </Field>
       </div>
