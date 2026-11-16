@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -43,36 +44,24 @@ function LoginForm() {
   };
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
-      <section style={{ flex: '1 1 420px', background: 'var(--panel)', color: 'var(--panel-ink)', padding: '48px clamp(24px, 5vw, 56px)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 48 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div className="mark" style={{ borderColor: 'var(--panel-ink)', width: 36, height: 36, fontSize: 13 }} aria-hidden="true">UN</div>
+    <div className="login-wrap">
+      <section className="login-panel">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          {/* la llama es finita y el cuadrado queda abajo: subimos la imagen para que el cuadrado quede centrado con el texto */}
+          <Image src="/unlpam-emblema.png" alt="" width={33} height={56} priority style={{ transform: 'translateY(-12px)' }} />
           <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
             <span style={{ fontWeight: 600 }}>Universidad Nacional de La Pampa</span>
             <span style={{ fontSize: 12.5, color: 'var(--panel-ink-2)' }}>Sistema de Gestión de Convenios</span>
           </div>
         </div>
-        <div style={{ maxWidth: 460, display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <h1 style={{ fontSize: 34, lineHeight: 1.15, letterSpacing: '-.02em' }}>Registro y seguimiento de convenios institucionales</h1>
-          <p style={{ margin: 0, color: 'var(--panel-ink-2)', fontSize: 15, lineHeight: 1.6 }}>
-            Convenios marco y específicos de colaboración y pasantía, adendas y renovaciones, con su documentación, circuito de revisión y plazos.
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 18, borderTop: '1px solid rgba(255,255,255,.14)', fontSize: 13.5, color: 'var(--panel-ink-2)' }}>
-            <span>Acceso interno · requiere autenticación</span>
-            <span>Permisos por rol y unidad académica</span>
-          </div>
-        </div>
-        <span style={{ fontSize: 12, color: 'var(--panel-ink-2)' }}>Entorno académico de demostración. Todos los datos son ficticios.</span>
+        <h1>Registro y seguimiento de convenios</h1>
       </section>
       <section style={{ flex: '1 1 420px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', position: 'relative' }}>
         <button className="iconbtn" style={{ position: 'absolute', top: 16, right: 16 }} onClick={toggle} aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
         <form onSubmit={submit} noValidate style={{ width: '100%', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <h2 style={{ fontSize: 22 }}>Ingresar</h2>
-            <p style={{ margin: 0, color: 'var(--ink-3)' }}>Usá tu cuenta institucional.</p>
-          </div>
+          <h2 style={{ fontSize: 22 }}>Ingresar</h2>
           {reason && <div className="banner warn" role="status"><Icon name="clock" /><span>{reason}</span></div>}
           {error && <div className="banner danger" role="alert"><Icon name="alert" /><span>{error}</span></div>}
           <div className="field">
@@ -84,7 +73,6 @@ function LoginForm() {
             <input className="input" id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} />
           </div>
           <button className="btn primary" type="submit" disabled={busy} style={{ minHeight: 40 }}>{busy ? 'Ingresando…' : 'Ingresar'}</button>
-          <p className="help" style={{ margin: 0 }}>La sesión se cierra tras 30 minutos de inactividad.</p>
         </form>
       </section>
     </div>

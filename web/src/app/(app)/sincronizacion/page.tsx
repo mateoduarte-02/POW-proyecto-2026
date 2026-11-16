@@ -37,7 +37,7 @@ export default function SyncPage() {
 
   return (
     <>
-      <PageHeader title="Sincronización" subtitle="Cambios guardados en este equipo mientras no había conexión."
+      <PageHeader title="Sincronización" subtitle="Cambios hechos sin conexión que todavía no se enviaron."
         actions={<button className="btn primary" onClick={run} disabled={busy || ops.length === 0}><Icon name="sync" />{busy ? 'Sincronizando…' : 'Sincronizar ahora'}</button>} />
       <section className="card">
         {ops.length === 0 && <Empty icon="check" title="No hay cambios pendientes" text="Todo lo que hiciste está sincronizado con el servidor." />}

@@ -14,7 +14,7 @@ import type { Agreement, Paginated } from '@/lib/types';
 const FILTER_KEYS = ['q', 'type', 'status', 'unit_id', 'signed_from', 'signed_to', 'ends_to', 'expiring_days', 'page'] as const;
 
 function Registro() {
-  const { units, catalog, can } = useAuth();
+  const { units, catalog } = useAuth();
   const toast = useToast();
   const router = useRouter();
   const params = useSearchParams();
@@ -76,11 +76,8 @@ function Registro() {
 
   return (
     <>
-      <PageHeader title="Convenios" subtitle="Registro de instrumentos marco, específicos y adendas"
-        actions={<>
-          <button className="btn" onClick={exportCsv} disabled={offline}><Icon name="download" />Exportar CSV</button>
-          {can('admin', 'gestion') && <Link className="btn primary" href="/convenios/nuevo"><Icon name="plus" />Nuevo convenio</Link>}
-        </>} />
+      <PageHeader title="Convenios"
+        actions={<button className="btn" onClick={exportCsv} disabled={offline}><Icon name="download" />Exportar CSV</button>} />
 
       {offline && <div className="banner warn" role="status"><Icon name="wifiOff" /><span>Sin conexión. Mostrás la última copia guardada en este equipo ({res?.data.length ?? 0} convenios).</span></div>}
       {error && <ErrorBox message={error} onRetry={load} />}

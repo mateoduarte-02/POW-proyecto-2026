@@ -9,7 +9,7 @@ Guía para las personas que usan el sistema desde la computadora. Para instalarl
 Abrí `http://localhost:3000` e ingresá con tu correo institucional y tu contraseña. Los usuarios de prueba están en el [README](../README.md#usuarios-de-prueba).
 
 - La sesión se cierra sola tras **30 minutos sin actividad**.
-- El botón de la luna, arriba a la derecha, cambia entre **modo claro y oscuro**.
+- El botón de la luna, en el menú lateral junto a la campana, cambia entre **modo claro y oscuro**.
 
 ![Pantalla de ingreso](img/01-login.png)
 
@@ -92,7 +92,7 @@ Lista los convenios en revisión. Al elegir uno se ven sus datos, el verificador
 
 ## 9. Alertas
 
-La campana y la sección **Alertas** avisan cuando:
+La campana del menú lateral y la sección **Alertas** avisan cuando:
 - se te asigna una revisión;
 - un convenio cambia de estado;
 - un convenio entra en **preaviso** o está por **vencer**.
@@ -103,7 +103,7 @@ Cada aviso tiene **Abrir ficha** y se puede marcar como leído.
 
 ## 10. Trabajo sin conexión
 
-Si se corta la conexión, aparece **Sin conexión** arriba. Podés seguir consultando la copia local y cargar o editar borradores: quedan en **Sincronización** y se envían solos al volver la conexión.
+Si se corta la conexión, aparece **Sin conexión** en el menú lateral. Podés seguir consultando la copia local y cargar o editar borradores: quedan en **Sincronización** y se envían solos al volver la conexión.
 
 Si alguien guardó una versión más nueva mientras tanto, el cambio **no se pisa**: queda como conflicto para que elijas entre conservar la versión del servidor o reaplicar tus cambios.
 

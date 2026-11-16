@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
 import { ErrorBox, Loading, PageHeader, ValidityLine } from '@/components/ui';
 import { api, OfflineError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -72,14 +71,11 @@ export default function DashboardPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const today = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const deadlines = d ? [...d.expired_list, ...d.upcoming] : [];
 
   return (
     <>
-      <PageHeader eyebrow={today.charAt(0).toUpperCase() + today.slice(1)} title="Panel general"
-        subtitle={d ? `Alcance: ${d.scope === 'global' ? 'todas las unidades' : d.scope}` : undefined}
-        actions={<Link className="btn" href="/convenios">Ir al registro</Link>} />
+      <PageHeader title="Panel general" />
 
       {error && <ErrorBox message={error} onRetry={load} />}
       {!d && !error && <div className="card"><Loading /></div>}
@@ -88,10 +84,10 @@ export default function DashboardPage() {
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: 12 }}>
             <div className="card kpi"><span className="sub">Convenios vigentes</span><span className="kpi-n">{d.totals.current}</span><span className="vsub">De {d.totals.signed} firmados</span></div>
-            <div className="card kpi"><span className="sub">En revisión</span><span className="kpi-n">{d.totals.in_review}</span><span className="vsub">{d.totals.all} instrumentos en total</span></div>
+            <div className="card kpi"><span className="sub">En revisión</span><span className="kpi-n">{d.totals.in_review}</span><span className="vsub">De {d.totals.all} en total</span></div>
             <div className="card kpi"><span className="sub">Vencen en {d.alert_window_days} días</span><span className="kpi-n">{d.totals.expiring}</span>
               <span className={`vsub ${d.totals.expired ? 'danger' : ''}`}>{d.totals.expired ? `${d.totals.expired} ${d.totals.expired === 1 ? 'vencido' : 'vencidos'} sin renovar` : 'Sin vencidos'}</span></div>
-            <div className="card kpi"><span className="sub">Personas vinculadas</span><span className="kpi-n">{d.totals.unique_people}</span><span className="vsub">Únicas, dentro de tu alcance</span></div>
+            <div className="card kpi"><span className="sub">Personas vinculadas</span><span className="kpi-n">{d.totals.unique_people}</span></div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
@@ -100,7 +96,6 @@ export default function DashboardPage() {
               {deadlines.length === 0 && <div className="empty"><span className="sub">No hay vencimientos en los próximos {d.alert_window_days} días.</span></div>}
               {deadlines.map((a) => (
                 <div className="li li-stack" key={a.id}>
-                  <div className={`ico-box ${a.validity === 'vencido' ? 'danger' : 'warn'}`}><Icon name="clock" /></div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
                     <Link className="lnk" href={`/convenios/${a.id}`}>{a.title}</Link>
                     <span className="sub"><span className="mono">{a.code}</span> · {a.unit?.name}</span>

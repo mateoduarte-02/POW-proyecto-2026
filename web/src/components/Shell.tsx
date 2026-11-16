@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -54,73 +55,69 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, [online, toast]);
 
+  // Link del menú lateral. Se marca como activo si estamos en esa sección.
   const nav = (href: string, label: string, icon: string) => {
-    const active = href === '/' ? path === '/' : path.startsWith(href);
+    let activo = path.startsWith(href);
+    if (href === '/') activo = path === '/';
     return (
-      <Link className="nav" href={href} aria-current={active ? 'page' : undefined}>
+      <Link className="nav" href={href} aria-current={activo ? 'page' : undefined}>
         <Icon name={icon} />{label}
       </Link>
     );
   };
 
-  const initials = user?.name.split(' ').map((p) => p[0]).slice(0, 2).join('') ?? '';
+  // Iniciales para el circulito del usuario (ej: "Lucía Ferreyra" -> "LF")
+  let iniciales = '';
+  if (user) iniciales = user.name.split(' ').map((p) => p[0]).slice(0, 2).join('');
 
   return (
     <div className="shell">
       <a href="#contenido" className="skip">Saltar al contenido</a>
       <aside className="side">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px' }}>
-          <div className="mark" aria-hidden="true">UN</div>
-          <div className="side-brand-text" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
-            <span style={{ fontWeight: 600 }}>Convenios</span>
-            <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>UNLPam</span>
+        <div className="side-top">
+          <Image src="/unlpam-emblema.png" alt="" width={22} height={38} priority style={{ transform: 'translateY(-8px)' }} />
+          <div className="side-brand-text">
+            <strong>Convenios</strong>
+            <span>UNLPam</span>
           </div>
-        </div>
-        {can('admin', 'gestion') && (
-          <Link className="btn primary" href="/convenios/nuevo" style={{ width: '100%' }}><Icon name="plus" />Nuevo convenio</Link>
-        )}
-        <nav aria-label="Principal" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {nav('/', 'Inicio', 'home')}
-          {nav('/convenios', 'Convenios', 'file')}
-          {nav('/revision', 'Revisión', 'review')}
-          {nav('/alertas', 'Alertas', 'bell')}
-          {nav('/sincronizacion', 'Sincronización', 'sync')}
-          {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
-        </nav>
-        <div className="side-user" style={{ marginTop: 'auto', borderTop: '1px solid var(--line)', padding: '14px 6px 0', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div aria-hidden="true" style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--accent-soft)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: 12.5, flex: 'none' }}>{initials}</div>
-          <div className="side-user-text" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25, minWidth: 0, flex: 1 }}>
-            <span style={{ fontWeight: 500, fontSize: 13.5 }}>{user?.name}</span>
-            <span style={{ fontSize: 12, color: 'var(--ink-3)' }}>{ROLE_LABEL[user?.role ?? '']} · {user?.unit?.name ?? 'alcance global'}</span>
-          </div>
-          <button className="iconbtn" aria-label="Cerrar sesión" onClick={() => logout()}><Icon name="logout" /></button>
-        </div>
-      </aside>
-
-      <div className="main">
-        <header className="topbar">
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6 }}>
-            {!online && (
-              <span className="tag" style={{ gap: 6, color: 'var(--warn)', borderColor: 'var(--warn)' }} role="status">
-                <Icon name="wifiOff" size={14} />Sin conexión{pending ? ` · ${pending} pendientes` : ''}
-              </span>
-            )}
-            <Link className="iconbtn" href="/alertas" aria-label={`Alertas${alerts ? `: ${alerts} sin leer` : ''}`}>
-              <Icon name="bell" />{alerts > 0 && <span className="pip" aria-hidden="true">{alerts > 9 ? '9+' : alerts}</span>}
+          <div className="side-icons">
+            {!online && <span className="tag offline" role="status"><Icon name="wifiOff" size={14} />Sin conexión</span>}
+            <Link className="iconbtn" href="/alertas" aria-label={alerts > 0 ? `Alertas: ${alerts} sin leer` : 'Alertas'}>
+              <Icon name="bell" />
+              {alerts > 0 && <span className="pip" aria-hidden="true">{alerts > 9 ? '9+' : alerts}</span>}
             </Link>
             <button className="iconbtn" onClick={toggle} aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
           </div>
-        </header>
-        <main id="contenido" className="content" tabIndex={-1}>
-          {children}
-          <footer className="help" style={{ paddingTop: 8, display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <span>Sistema de Gestión de Convenios · UNLPam</span>
-            <span>Uso interno · datos de demostración ficticios</span>
-          </footer>
-        </main>
-      </div>
+        </div>
+
+        {can('admin', 'gestion') && (
+          <Link className="btn primary" href="/convenios/nuevo"><Icon name="plus" />Nuevo convenio</Link>
+        )}
+
+        <nav aria-label="Principal" className="side-nav">
+          {nav('/', 'Inicio', 'home')}
+          {nav('/convenios', 'Convenios', 'file')}
+          {nav('/revision', 'Revisión', 'review')}
+          {nav('/alertas', 'Alertas', 'bell')}
+          {nav('/sincronizacion', pending > 0 ? `Sincronización (${pending})` : 'Sincronización', 'sync')}
+          {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
+        </nav>
+
+        <div className="side-user">
+          <div className="avatar" aria-hidden="true">{iniciales}</div>
+          <div className="side-user-text">
+            <span className="nombre">{user?.name}</span>
+            <span className="sub">{ROLE_LABEL[user?.role ?? '']} · {user?.unit?.name ?? 'todas las unidades'}</span>
+          </div>
+          <button className="iconbtn" aria-label="Cerrar sesión" onClick={() => logout()}><Icon name="logout" /></button>
+        </div>
+      </aside>
+
+      <main id="contenido" className="content" tabIndex={-1}>
+        {children}
+      </main>
     </div>
   );
 }
