@@ -39,7 +39,6 @@ export default function SyncPage() {
     <>
       <PageHeader title="Sincronización" subtitle="Cambios guardados en este equipo mientras no había conexión."
         actions={<button className="btn primary" onClick={run} disabled={busy || ops.length === 0}><Icon name="sync" />{busy ? 'Sincronizando…' : 'Sincronizar ahora'}</button>} />
-      <div className="banner"><Icon name="shield" /><span className="help" style={{ fontSize: 13 }}>Cada edición viaja con la versión sobre la que se hizo. Si alguien guardó una versión más nueva, el cambio no se aplica: queda acá como conflicto para que decidas.</span></div>
       <section className="card">
         {ops.length === 0 && <Empty icon="check" title="No hay cambios pendientes" text="Todo lo que hiciste está sincronizado con el servidor." />}
         {ops.map((op) => (

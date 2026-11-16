@@ -20,18 +20,43 @@ interface Dashboard {
   scope: string;
 }
 
-function Bars({ items }: { items: { label: string; n: number }[] }) {
-  const max = Math.max(1, ...items.map((i) => i.n));
+type Group = 'estado' | 'tipo' | 'unidad' | 'anio';
+
+/** Un solo cuadro de estadísticas: se elige cómo agrupar y se muestra una tabla con cantidad y porcentaje. */
+function Stats({ d, showUnits }: { d: Dashboard; showUnits: boolean }) {
+  const [group, setGroup] = useState<Group>('estado');
+  const groups: { key: Group; label: string; col: string; rows: { label: string; n: number }[] }[] = [
+    { key: 'estado', label: 'Estado', col: 'Estado', rows: d.by_status },
+    { key: 'tipo', label: 'Tipo', col: 'Tipo de instrumento', rows: d.by_type },
+    ...(showUnits ? [{ key: 'unidad' as Group, label: 'Unidad', col: 'Unidad', rows: d.by_unit.map((u) => ({ label: u.name, n: u.n })) }] : []),
+    { key: 'anio', label: 'Año de firma', col: 'Año de firma', rows: d.by_signing_year.map((y) => ({ label: String(y.year), n: y.n })) },
+  ];
+  const g = groups.find((x) => x.key === group) ?? groups[0];
+  const total = g.rows.reduce((acc, r) => acc + r.n, 0);
+  const pct = (n: number) => (total ? `${Math.round((n / total) * 100)} %` : '—');
+
   return (
-    <div style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {items.map((i) => (
-        <div key={i.label} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ width: 'clamp(90px, 40%, 210px)', fontSize: 13, color: 'var(--ink-2)', flex: 'none', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={i.label}>{i.label}</span>
-          <div className="track" role="img" aria-label={`${i.label}: ${i.n}`}><div className="bar" style={{ width: `${(i.n / max) * 100}%` }} /></div>
-          <span style={{ width: 28, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 500 }}>{i.n}</span>
+    <section className="card" aria-labelledby="h-stats">
+      <div className="card-h">
+        <h2 id="h-stats">Estadísticas</h2>
+        <div className="seg" role="group" aria-label="Agrupar por">
+          {groups.map((x) => (
+            <button key={x.key} type="button" aria-pressed={group === x.key} onClick={() => setGroup(x.key)}>{x.label}</button>
+          ))}
         </div>
-      ))}
-    </div>
+      </div>
+      {g.rows.length === 0 ? (
+        <div className="empty"><span className="sub">Sin datos para mostrar.</span></div>
+      ) : (
+        <table className="stats">
+          <thead><tr><th scope="col">{g.col}</th><th scope="col" className="n">Cantidad</th><th scope="col" className="n">% del total</th></tr></thead>
+          <tbody>
+            {g.rows.map((r) => <tr key={r.label}><td>{r.label}</td><td className="n">{r.n}</td><td className="n">{pct(r.n)}</td></tr>)}
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td className="n">{total}</td><td className="n">100 %</td></tr></tfoot>
+        </table>
+      )}
+    </section>
   );
 }
 
@@ -84,27 +109,7 @@ export default function DashboardPage() {
                 </div>
               ))}
             </section>
-            <section className="card" aria-labelledby="h-estado">
-              <div className="card-h"><h2 id="h-estado">Convenios por estado</h2></div>
-              <Bars items={d.by_status} />
-            </section>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16, alignItems: 'start' }}>
-            <section className="card" aria-labelledby="h-tipo">
-              <div className="card-h"><h2 id="h-tipo">Por tipo de instrumento</h2></div>
-              <Bars items={d.by_type} />
-            </section>
-            {user?.scope === 'global' && (
-              <section className="card" aria-labelledby="h-unidad">
-                <div className="card-h"><h2 id="h-unidad">Por unidad</h2></div>
-                <Bars items={d.by_unit.map((u) => ({ label: u.name, n: u.n }))} />
-              </section>
-            )}
-            <section className="card" aria-labelledby="h-anio">
-              <div className="card-h"><h2 id="h-anio">Por año de firma</h2></div>
-              {d.by_signing_year.length ? <Bars items={d.by_signing_year.map((y) => ({ label: String(y.year), n: y.n }))} /> : <div className="empty"><span className="sub">Sin convenios firmados.</span></div>}
-            </section>
+            <Stats d={d} showUnits={user?.scope === 'global'} />
           </div>
         </>
       )}

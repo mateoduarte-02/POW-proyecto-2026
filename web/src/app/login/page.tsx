@@ -84,7 +84,7 @@ function LoginForm() {
             <input className="input" id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!error} />
           </div>
           <button className="btn primary" type="submit" disabled={busy} style={{ minHeight: 40 }}>{busy ? 'Ingresando…' : 'Ingresar'}</button>
-          <p className="help" style={{ margin: 0 }}>La sesión se cierra tras 30 minutos de inactividad. Usuarios de prueba en el README.</p>
+          <p className="help" style={{ margin: 0 }}>La sesión se cierra tras 30 minutos de inactividad.</p>
         </form>
       </section>
     </div>

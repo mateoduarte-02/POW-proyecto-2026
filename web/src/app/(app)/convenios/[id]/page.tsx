@@ -17,8 +17,6 @@ import type { Agreement, Status } from '@/lib/types';
 
 const TABS = [['datos', 'Datos generales'], ['partes', 'Partes'], ['personas', 'Personas'], ['docs', 'Documentos'], ['vinculos', 'Vínculos'], ['obs', 'Observaciones'], ['hist', 'Historial']] as const;
 type Tab = (typeof TABS)[number][0];
-const FLOW: Status[] = ['borrador', 'revision', 'aprobado', 'firmado'];
-const STATUS_LABEL: Record<Status, string> = { borrador: 'Borrador', revision: 'En revisión', aprobado: 'Aprobado', firmado: 'Firmado', rescindido: 'Rescindido', archivado: 'Archivado' };
 
 const toDraft = (a: Agreement): AgreementDraft => ({
   title: a.title, unit_id: String(a.unit_id), is_internal: a.is_internal,
@@ -112,16 +110,10 @@ export default function FichaPage() {
     if (!a) return;
     try { setQr((await api.get<{ payload: string }>(`/agreements/${a.id}/qr`)).payload); } catch (e) { toast(e instanceof Error ? e.message : 'Error', 'error'); }
   };
-  const rotateQr = async () => {
-    if (!a || !confirm('El código anterior dejará de funcionar. ¿Generar uno nuevo?')) return;
-    try { setQr((await api.post<{ payload: string }>(`/agreements/${a.id}/qr/rotate`)).payload); toast('Se generó un QR nuevo.'); } catch (e) { toast(e instanceof Error ? e.message : 'Error', 'error'); }
-  };
 
   if (error) return <ErrorBox message={error} onRetry={load} />;
   if (!a) return <div className="card"><Loading rows={6} /></div>;
 
-  const idx = FLOW.indexOf(a.status);
-  const terminal = idx === -1;
 
   return (
     <>
@@ -151,24 +143,6 @@ export default function FichaPage() {
         </div>
       </div>
 
-      <section className="card" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 10 }} aria-label="Estado del trámite">
-        <ol className="steps" style={{ listStyle: 'none', margin: 0 }}>
-          {FLOW.map((s, i) => {
-            const done = terminal || i < idx || (i === 3 && idx === 3);
-            const cls = done ? 'st done' : i === idx ? 'st cur' : 'st';
-            return (
-              <li key={s} style={{ display: 'contents' }}>
-                <span className={cls} aria-current={i === idx ? 'step' : undefined}>
-                  <span className="dot">{done ? <Icon name="check" /> : i + 1}</span>{STATUS_LABEL[s]}
-                </span>
-                {i < 3 && <span className="sep" aria-hidden="true" />}
-              </li>
-            );
-          })}
-        </ol>
-        {terminal && <span className="vsub danger">{a.status === 'rescindido' ? 'Instrumento rescindido. Se conserva su registro completo.' : 'Instrumento archivado. Solo lectura.'}</span>}
-        <span className="help">La aprobación es administrativa y no equivale a firma digital ni a certificación de legalidad.</span>
-      </section>
 
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <div style={{ flex: '999 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -193,7 +167,7 @@ export default function FichaPage() {
                   <div className="full"><dt>Condiciones de rescisión</dt><dd>{a.termination_conditions || '—'}</dd></div>
                   <div><dt>Unidad responsable</dt><dd>{a.unit?.name}</dd></div>
                   <div><dt>Resolución</dt><dd>{a.resolution_label ?? 'Pendiente'}</dd></div>
-                  <div><dt>Expediente / referencia</dt><dd className={a.file_reference ? 'mono' : ''}>{a.file_reference || '—'}</dd></div>
+                  <div><dt>Expediente</dt><dd className={a.file_reference ? 'mono' : ''}>{a.file_reference || '—'}</dd></div>
                   <div><dt>Marco legal</dt><dd>{a.legal_framework || '—'}</dd></div>
                   <div><dt>Condiciones de renovación</dt><dd>{a.renewal_conditions || '—'}</dd></div>
                   <div><dt>Confidencialidad</dt><dd>{{ ninguna: 'Sin cláusula', estandar: 'Cláusula estándar', reservada: 'Reservada' }[a.confidentiality ?? 'ninguna']}</dd></div>
@@ -249,13 +223,11 @@ export default function FichaPage() {
       {tr && <TransitionDialog a={a} req={tr} onClose={() => setTr(null)} onDone={(n) => { setA(n); setTr(null); }} />}
       {qr && (
         <Dialog title="Código QR del convenio" onClose={() => setQr(null)} footer={<>
-          {isManager && <button className="btn quiet" onClick={rotateQr}>Generar código nuevo</button>}
           <button className="btn primary" onClick={() => setQr(null)}>Cerrar</button>
         </>}>
           <div style={{ display: 'flex', justifyContent: 'center', padding: 12, background: '#fff', borderRadius: 8 }}>
             <QRCodeSVG value={qr} size={220} level="M" title={`QR de ${a.code}`} />
           </div>
-          <span className="help">El código solo contiene una referencia opaca, sin datos del convenio. Al escanearlo, la app abre la ficha únicamente si el usuario tiene permiso.</span>
         </Dialog>
       )}
     </>
@@ -265,7 +237,9 @@ export default function FichaPage() {
 function TransitionDialog({ a, req, onClose, onDone }: { a: Agreement; req: TransitionReq; onClose: () => void; onDone: (a: Agreement) => void }) {
   const toast = useToast();
   const [reason, setReason] = useState('');
-  const [signedAt, setSignedAt] = useState(new Date().toISOString().slice(0, 10));
+  // Fecha local (no UTC): después de las 21 h, toISOString() ya daría el día siguiente.
+  const today = new Date().toLocaleDateString('sv-SE');
+  const [signedAt, setSignedAt] = useState(today);
   const [reviewers, setReviewers] = useState<{ id: number; name: string }[]>([]);
   const [reviewer, setReviewer] = useState('');
   const [err, setErr] = useState<string | null>(null);
@@ -308,7 +282,7 @@ function TransitionDialog({ a, req, onClose, onDone }: { a: Agreement; req: Tran
         </div>
       )}
       {req.needsReviewer && (
-        <Field id="t-rev" label="Asignar revisor/a" help="Recibirá un aviso con el enlace a la ficha.">
+        <Field id="t-rev" label="Asignar revisor/a">
           <select className="input" id="t-rev" value={reviewer} onChange={(e) => setReviewer(e.target.value)}>
             <option value="">Sin asignar</option>
             {reviewers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -316,11 +290,11 @@ function TransitionDialog({ a, req, onClose, onDone }: { a: Agreement; req: Tran
         </Field>
       )}
       {req.needsDate && (
-        <Field id="t-date" label="Fecha de firma" required help="Se verifica que los representantes estuvieran en funciones a esa fecha.">
-          <input className="input" id="t-date" type="date" value={signedAt} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setSignedAt(e.target.value)} />
+        <Field id="t-date" label="Fecha de firma" required>
+          <input className="input" id="t-date" type="date" value={signedAt} max={today} onChange={(e) => setSignedAt(e.target.value)} />
         </Field>
       )}
-      <Field id="t-reason" label="Fundamento" required help="Queda registrado en el historial del trámite.">
+      <Field id="t-reason" label="Fundamento" required>
         <textarea className="input" id="t-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Field>
     </Dialog>

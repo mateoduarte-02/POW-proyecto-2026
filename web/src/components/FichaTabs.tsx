@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, downloadFile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { CATEGORY_LABEL, fmtBytes, fmtDate, fmtDateTime, PERSON_ROLE_LABEL, RELATION_LABEL } from '@/lib/format';
 import { useToast } from '@/lib/toast';
 import type { Agreement, Check, Observation, Organization, Paginated, Representative } from '@/lib/types';
 import { Icon } from './Icon';
+import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from './PartyForms';
 import { Dialog, Empty, Field, StatusBadge } from './ui';
 
 type Props = { a: Agreement; canManage: boolean; reload: () => void };
@@ -24,23 +25,49 @@ export function PartiesTab({ a, canManage, reload }: Props) {
   const [reps, setReps] = useState<Representative[]>([]);
   const [target, setTarget] = useState('');
   const [repId, setRepId] = useState('');
+  const [org, setOrg] = useState(emptyOrg());
+  const [rep, setRep] = useState(emptyRep());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const NEW = '__nueva';
+  const newOrg = role === 'contraparte' && target === NEW;
+  const newRep = repId === NEW;
+  // Si falla el último paso, al reintentar no se vuelven a crear la institución ni el representante.
+  const created = useRef<{ org?: number; rep?: number }>({});
+  const close = () => { setOpen(false); setTarget(''); setRepId(''); setOrg(emptyOrg()); setRep(emptyRep()); setErrors({}); created.current = {}; };
 
   useEffect(() => { if (open) api.get<Paginated<Organization>>('/parties', { per_page: 100 }).then((r) => setOrgs(r.data)).catch(() => {}); }, [open]);
   useEffect(() => {
     setRepId('');
-    if (!target) { setReps([]); return; }
+    if (!target || target === NEW) { setReps([]); return; }
     api.get<{ data: Representative[] }>('/representatives', role === 'unlpam' ? { unit_id: target } : { organization_id: target })
       .then((r) => setReps(r.data)).catch(() => setReps([]));
   }, [target, role]);
 
   const save = async () => {
+    const v = { ...(newOrg ? validateOrg(org) : {}), ...(newRep ? validateRep(rep) : {}) };
+    setErrors(v);
+    if (Object.keys(v).length) { document.getElementById(Object.keys(v)[0])?.focus(); return; }
+    setBusy(true);
     try {
+      // Si la institución o el representante son nuevos, se crean primero y después se vincula la parte.
+      let targetId = Number(target);
+      if (newOrg) {
+        created.current.org ??= (await createOrg(org)).id;
+        targetId = created.current.org;
+      }
+      let representativeId: number | null = repId && !newRep ? Number(repId) : null;
+      if (newRep) {
+        created.current.rep ??= (await createRep(rep, role === 'unlpam' ? { unit_id: targetId } : { organization_id: targetId })).id;
+        representativeId = created.current.rep;
+      }
       await api.post(`/agreements/${a.id}/parties`, {
-        role, ...(role === 'unlpam' ? { unit_id: Number(target) } : { organization_id: Number(target) }),
-        representative_id: repId ? Number(repId) : null,
+        role, ...(role === 'unlpam' ? { unit_id: targetId } : { organization_id: targetId }),
+        representative_id: representativeId,
       });
-      toast('Parte registrada.'); setOpen(false); setTarget(''); reload();
+      toast(newOrg ? 'Institución creada y registrada como parte.' : 'Parte registrada.'); close(); reload();
     } catch (e) { toast(errMsg(e), 'error'); }
+    finally { setBusy(false); }
   };
   const remove = async (id: number) => {
     if (!confirm('¿Quitar esta parte del convenio?')) return;
@@ -71,9 +98,9 @@ export function PartiesTab({ a, canManage, reload }: Props) {
         ))}
       </div>
       {open && (
-        <Dialog title="Agregar parte" onClose={() => setOpen(false)} footer={<>
-          <button className="btn quiet" onClick={() => setOpen(false)}>Cancelar</button>
-          <button className="btn primary" onClick={save} disabled={!target}>Guardar</button>
+        <Dialog title="Agregar parte" onClose={close} footer={<>
+          <button className="btn quiet" onClick={close}>Cancelar</button>
+          <button className="btn primary" onClick={save} disabled={!target || busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
         </>}>
           <Field id="p-role" label="Tipo de parte">
             <select className="input" id="p-role" value={role} onChange={(e) => { setRole(e.target.value as 'unlpam' | 'contraparte'); setTarget(''); }}>
@@ -85,14 +112,18 @@ export function PartiesTab({ a, canManage, reload }: Props) {
             <select className="input" id="p-target" value={target} onChange={(e) => setTarget(e.target.value)}>
               <option value="">Elegir</option>
               {role === 'unlpam' ? units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>) : orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              {role === 'contraparte' && <option value={NEW}>+ Crear nueva institución…</option>}
             </select>
           </Field>
-          <Field id="p-rep" label="Representante" help="Se verifica que esté en funciones a la fecha de firma.">
+          {newOrg && <OrgFields o={org} set={(p) => setOrg((x) => ({ ...x, ...p }))} errors={errors} />}
+          <Field id="p-rep" label="Representante">
             <select className="input" id="p-rep" value={repId} onChange={(e) => setRepId(e.target.value)} disabled={!target}>
               <option value="">Sin representante</option>
               {reps.map((r) => <option key={r.id} value={r.id}>{r.full_name} — {r.position} ({fmtDate(r.valid_from)}{r.valid_to ? ` a ${fmtDate(r.valid_to)}` : ', en funciones'})</option>)}
+              <option value={NEW}>+ Agregar nuevo representante…</option>
             </select>
           </Field>
+          {newRep && <RepFields r={rep} set={(p) => setRep((x) => ({ ...x, ...p }))} errors={errors} />}
         </Dialog>
       )}
     </>
@@ -135,8 +166,7 @@ export function PeopleTab({ a, canManage, reload }: Props) {
 
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <span className="help">Personas vinculadas con su rol y período. Se usan datos ficticios.</span>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         {canManage && <button className="btn" onClick={() => setOpen(true)}><Icon name="plus" />Vincular persona</button>}
       </div>
       <section className="card">
@@ -180,12 +210,12 @@ export function PeopleTab({ a, canManage, reload }: Props) {
             <>
               <Field id="pp-career" label="Carrera"><input className="input" id="pp-career" value={f.career} onChange={(e) => setF({ ...f, career: e.target.value })} /></Field>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <Field id="pp-hours" label="Horas semanales" error={hoursOver ? `Supera el máximo de ${rules?.max_weekly_hours} h. El verificador bloqueará la aprobación.` : undefined}>
+                <Field id="pp-hours" label="Horas semanales" error={hoursOver ? `Supera el máximo de ${rules?.max_weekly_hours} h semanales.` : undefined}>
                   <input className="input" id="pp-hours" type="number" min={1} max={60} value={f.weekly_hours} onChange={(e) => setF({ ...f, weekly_hours: e.target.value })} aria-invalid={!!hoursOver} />
                 </Field>
                 <Field id="pp-ins" label="Póliza de seguro"><input className="input" id="pp-ins" value={f.insurance_policy} onChange={(e) => setF({ ...f, insurance_policy: e.target.value })} /></Field>
               </div>
-              <Field id="pp-tutor" label="Tutor/a" help={`Cada tutor/a puede tener hasta ${rules?.max_interns_per_tutor ?? 10} pasantes activos.`}>
+              <Field id="pp-tutor" label="Tutor/a">
                 <select className="input" id="pp-tutor" value={f.tutor_person_id} onChange={(e) => setF({ ...f, tutor_person_id: e.target.value })}>
                   <option value="">Sin asignar</option>
                   {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
@@ -264,9 +294,6 @@ export function DocumentsTab({ a, canManage, reload }: Props) {
           <button className="btn quiet" onClick={() => download(f.id, f.original_name)}><Icon name="download" />Descargar</button>
         </div>
       ))}
-      <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }} className="help">
-        Los archivos se guardan fuera del acceso público. Las versiones anteriores se conservan y cada descarga queda registrada en la auditoría.
-      </div>
     </section>
   );
 }
@@ -314,9 +341,6 @@ export function LinksTab({ a, canManage, reload }: Props) {
           <StatusBadge status={l.agreement.status} label={l.agreement.status_label} />
         </div>
       ))}
-      <div style={{ padding: '12px 18px', borderTop: '1px solid var(--line)' }} className="help">
-        Adendas, renovaciones y sustituciones son instrumentos nuevos con código y ficha propios. El vínculo no modifica el registro anterior.
-      </div>
       {open && (
         <Dialog title="Vincular instrumento" onClose={() => setOpen(false)} footer={<>
           <button className="btn quiet" onClick={() => setOpen(false)}>Cancelar</button>
@@ -374,7 +398,6 @@ export function ObservationsTab({ a, reload }: Props) {
 
   return (
     <section className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span className="help">Las observaciones quedan vinculadas al trámite y a su estado. No son comentarios públicos.</span>
       {list === null && <div className="skeleton" />}
       {list?.length === 0 && <span className="sub">Sin observaciones registradas.</span>}
       {list?.map((o) => (

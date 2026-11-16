@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AgreementFields, emptyDraft, toPayload, validateDraft, type AgreementDraft } from '@/components/AgreementForm';
 import { Icon } from '@/components/Icon';
+import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from '@/components/PartyForms';
 import { Field, PageHeader } from '@/components/ui';
 import { api, ApiError, OfflineError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { enqueue } from '@/lib/offline';
 import { useToast } from '@/lib/toast';
-import type { Agreement, AgreementTypeValue, Organization, Paginated } from '@/lib/types';
+import { fmtDate } from '@/lib/format';
+import type { Agreement, AgreementTypeValue, Organization, Paginated, Representative } from '@/lib/types';
 
 const COMPAT: Partial<Record<AgreementTypeValue, { relation: string; label: string; types: AgreementTypeValue[] }>> = {
   especifico_colaboracion: { relation: 'enmarca', label: 'Convenio marco vinculado', types: ['marco_colaboracion'] },
@@ -27,6 +29,14 @@ export default function NuevoConvenioPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [orgId, setOrgId] = useState('');
+  const [reps, setReps] = useState<Representative[]>([]);
+  const [repId, setRepId] = useState('');
+  const [org, setOrg] = useState(emptyOrg());
+  const [rep, setRep] = useState(emptyRep());
+  const NEW = '__nueva';
+  const newOrg = orgId === NEW;
+  const newRep = repId === NEW;
+  const created = useRef<{ org?: number; rep?: number }>({});
   const [relatedOpts, setRelatedOpts] = useState<Agreement[]>([]);
   const [relatedId, setRelatedId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,6 +44,13 @@ export default function NuevoConvenioPage() {
   useEffect(() => {
     api.get<Paginated<Organization>>('/parties', { per_page: 100 }).then((r) => setOrgs(r.data)).catch(() => {});
   }, []);
+
+  // Representantes de la institución elegida (para la firma).
+  useEffect(() => {
+    setRepId('');
+    if (!orgId || orgId === NEW) { setReps([]); return; }
+    api.get<{ data: Representative[] }>('/representatives', { organization_id: orgId }).then((r) => setReps(r.data)).catch(() => setReps([]));
+  }, [orgId]);
 
   // Solo se ofrecen antecedentes compatibles con el tipo elegido.
   const compat = COMPAT[type];
@@ -52,7 +69,7 @@ export default function NuevoConvenioPage() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    const v = validateDraft(d);
+    const v = { ...validateDraft(d), ...(newOrg ? validateOrg(org) : {}), ...(newRep ? validateRep(rep) : {}) };
     setErrors(v);
     if (Object.keys(v).length) {
       document.getElementById(Object.keys(v)[0])?.focus();
@@ -61,14 +78,23 @@ export default function NuevoConvenioPage() {
     setBusy(true);
     const payload = { ...toPayload(d), type, ...(relatedId && compat ? { related_id: Number(relatedId), relation: compat.relation } : {}) };
     try {
+      // La institución y el representante nuevos se crean antes que el convenio:
+      // si fallan, no queda un borrador a medio armar.
+      let organizationId = orgId && !newOrg ? Number(orgId) : null;
+      if (newOrg) organizationId = created.current.org ??= (await createOrg(org)).id;
+      let representativeId = repId && !newRep ? Number(repId) : null;
+      if (newRep && organizationId) representativeId = created.current.rep ??= (await createRep(rep, { organization_id: organizationId })).id;
       const res = await api.post<{ data: Agreement }>('/agreements', payload);
-      if (orgId) {
-        await api.post(`/agreements/${res.data.id}/parties`, { role: 'contraparte', organization_id: Number(orgId) }).catch(() => {});
+      if (organizationId) {
+        await api.post(`/agreements/${res.data.id}/parties`, { role: 'contraparte', organization_id: organizationId, representative_id: representativeId })
+          .catch(() => toast('El borrador se creó, pero no se pudo registrar la contraparte. Agregala desde la pestaña Partes.', 'error'));
       }
       toast(`Borrador ${res.data.code} creado.`);
       router.push(`/convenios/${res.data.id}`);
     } catch (err) {
-      if (err instanceof OfflineError) {
+      if (err instanceof OfflineError && (newOrg || newRep)) {
+        toast('Para crear una institución o un representante nuevos necesitás conexión. Elegí uno existente o reintentá con conexión.', 'error');
+      } else if (err instanceof OfflineError) {
         // Alta sin conexión: queda en la cola y se envía al reconectar.
         const { related_id: _r, relation: _rel, ...offlinePayload } = payload as Record<string, unknown>; void _r; void _rel;
         await enqueue({ action: 'create', data: offlinePayload, label: `Alta: ${d.title}` });
@@ -103,14 +129,26 @@ export default function NuevoConvenioPage() {
         </fieldset>
 
         <div style={{ padding: '20px 22px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 16, borderBottom: '1px solid var(--line)' }}>
-          <Field id="org" label="Contraparte" help="Podés agregar más partes y sus representantes desde la ficha.">
+          <Field id="org" label="Contraparte">
             <select className="input" id="org" value={orgId} onChange={(e) => setOrgId(e.target.value)}>
               <option value="">Elegir más tarde</option>
               {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              <option value={NEW}>+ Crear nueva institución…</option>
             </select>
           </Field>
+          {orgId && (
+            <Field id="rep" label="Representante de la contraparte">
+              <select className="input" id="rep" value={repId} onChange={(e) => setRepId(e.target.value)}>
+                <option value="">Sin representante por ahora</option>
+                {reps.map((r) => <option key={r.id} value={r.id}>{r.full_name} — {r.position} (desde {fmtDate(r.valid_from)})</option>)}
+                <option value={NEW}>+ Agregar nuevo representante…</option>
+              </select>
+            </Field>
+          )}
+          {newOrg && <div style={{ gridColumn: '1 / -1' }}><OrgFields o={org} set={(p) => setOrg((x) => ({ ...x, ...p }))} errors={errors} /></div>}
+          {newRep && <div style={{ gridColumn: '1 / -1' }}><RepFields r={rep} set={(p) => setRep((x) => ({ ...x, ...p }))} errors={errors} /></div>}
           {compat && (
-            <Field id="related" label={compat.label} help="Solo se listan instrumentos compatibles con el tipo elegido.">
+            <Field id="related" label={compat.label}>
               <select className="input" id="related" value={relatedId} onChange={(e) => setRelatedId(e.target.value)}>
                 <option value="">Sin vincular por ahora</option>
                 {relatedOpts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.title}</option>)}

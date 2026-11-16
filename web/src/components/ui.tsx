@@ -64,14 +64,18 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 /** Diálogo modal accesible: foco inicial, Escape para cerrar, foco devuelto al cerrar. */
 export function Dialog({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // onClose se guarda en una ref: si el efecto dependiera de él, cada render del padre
+  // (por ejemplo, al tipear en un campo) devolvería el foco al primer control.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>('input, textarea, select, button');
     first?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); prev?.focus(); };
-  }, [onClose]);
+  }, []);
   return (
     <div className="dialog-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" ref={ref}>
