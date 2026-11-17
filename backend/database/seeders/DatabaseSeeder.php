@@ -58,7 +58,7 @@ class DatabaseSeeder extends Seeder
         }
 
         // ---------- Usuarios de prueba (contraseña: Demo1234!) ----------
-        $pwd = 'Demo1234!';
+        $pwd = '1234';
         $admin = User::create(['name' => 'Lucía Ferreyra', 'email' => 'admin@unlpam.example', 'password' => $pwd, 'role' => 'admin']);
         $gestion = User::create(['name' => 'Tomás Acuña', 'email' => 'gestion.fi@unlpam.example', 'password' => $pwd, 'role' => 'gestion', 'unit_id' => $u['FI']->id]);
         $reviewer = User::create(['name' => 'Mariana Gil', 'email' => 'revision@unlpam.example', 'password' => $pwd, 'role' => 'revision']);
