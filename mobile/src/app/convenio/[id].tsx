@@ -59,14 +59,9 @@ export default function FichaScreen() {
             {kv('Vencimiento', a.ends_label)}
             {kv('Preaviso desde', fmtDate(a.notice_date))}
             {kv('Situación', <AppText variant="body" tone={v?.tone === 'muted' ? undefined : v?.tone} style={{ fontWeight: '500' }}>{v?.text || '—'}</AppText>)}
+            {kv('Marco legal', a.legal_framework || '—')}
             {kv('Resolución', a.resolution_label ?? 'Pendiente', true)}
           </Card>
-          {a.object ? (
-            <View style={{ gap: 8 }}>
-              <AppText variant="eyebrow" accessibilityRole="header">Objeto</AppText>
-              <Card style={{ padding: 14 }}><AppText variant="body">{a.object}</AppText></Card>
-            </View>
-          ) : null}
           {a.parties && (
             <View style={{ gap: 8 }}>
               <AppText variant="eyebrow" accessibilityRole="header">Partes</AppText>

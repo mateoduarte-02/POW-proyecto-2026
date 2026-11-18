@@ -24,6 +24,25 @@ class AgreementRulesTest extends ApiTestCase
         $this->assertSame('Sin vencimiento registrado', $a['ends_label']);
     }
 
+    public function test_alta_asigna_numero_de_resolucion_automatico(): void
+    {
+        $gestion = $this->as('gestion.fi@unlpam.example');
+        $a = $gestion->postJson('/api/agreements', ['title' => 'Primer convenio del año', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi()])->json('data');
+        $b = $gestion->postJson('/api/agreements', ['title' => 'Segundo convenio del año', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi(),
+            'resolution_number' => 9999])->json('data'); // el número que mande el usuario se ignora
+
+        $this->assertSame((int) date('Y'), $a['resolution_year']);
+        $this->assertSame('consejo_superior', $a['resolution_body']);
+        $this->assertSame($a['resolution_number'] + 1, $b['resolution_number']);
+    }
+
+    public function test_marco_legal_solo_acepta_las_opciones_de_la_lista(): void
+    {
+        $this->as('gestion.fi@unlpam.example')->postJson('/api/agreements', [
+            'title' => 'Convenio con marco legal inventado', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi(), 'legal_framework' => 'Cualquier cosa',
+        ])->assertStatus(422)->assertJsonValidationErrors('legal_framework');
+    }
+
     public function test_edicion_con_version_vieja_responde_409_y_no_sobrescribe(): void
     {
         $a = Agreement::where('code', 'CE-COL-2026-052')->first(); // borrador
@@ -56,16 +75,16 @@ class AgreementRulesTest extends ApiTestCase
 
         $admin->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Documentación completa'])->assertOk();
         $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'aprobado', 'reason' => 'Sin observaciones'])->assertOk();
-        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'firmado', 'reason' => 'Firma registrada', 'signed_at' => now()->toDateString()])
+        $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'firmado', 'reason' => 'Firma registrada', 'signed_at' => now()->toDateString()])
             ->assertOk()->assertJsonPath('data.status', 'firmado');
 
         $this->assertSame(3, \App\Models\StatusTransition::where('agreement_id', $a['id'])->count());
     }
 
-    public function test_rol_revision_no_puede_registrar_firma(): void
+    public function test_gestion_ya_no_puede_registrar_firma(): void
     {
-        $a = Agreement::where('code', 'CM-COL-2026-018')->first(); // aprobado
-        $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a->id}/transition", ['to' => 'firmado', 'reason' => 'Intento', 'signed_at' => now()->toDateString()])
+        $a = Agreement::where('code', 'CM-COL-2026-018')->first(); // aprobado, de Ingeniería
+        $this->as('gestion.fi@unlpam.example')->postJson("/api/agreements/{$a->id}/transition", ['to' => 'firmado', 'reason' => 'Intento', 'signed_at' => now()->toDateString()])
             ->assertStatus(422)->assertJsonPath('code', 'forbidden_transition');
     }
 

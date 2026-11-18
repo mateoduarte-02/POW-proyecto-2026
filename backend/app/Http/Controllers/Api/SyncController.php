@@ -73,7 +73,8 @@ class SyncController extends Controller
                     }
                     $a = DB::transaction(function () use ($data, $user, $codes) {
                         $type = AgreementType::from($data['type']);
-                        $a = Agreement::create(collect($data)->only(Agreement::EDITABLE)->all() + [
+                        $a = Agreement::create(collect($data)->only(Agreement::EDITABLE)->all()
+                            + Agreement::resolucionNueva($data['resolution_body'] ?? null) + [
                             'type' => $type, 'code' => $codes->next($type), 'status' => AgreementStatus::Borrador,
                             'created_by' => $user->id, 'updated_by' => $user->id,
                         ]);

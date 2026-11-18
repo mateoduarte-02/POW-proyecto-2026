@@ -75,6 +75,7 @@ class AgreementController extends Controller
             $type = AgreementType::from($data['type']);
             $a = Agreement::create(array_merge(
                 collect($data)->only(Agreement::EDITABLE)->all(),
+                Agreement::resolucionNueva($data['resolution_body'] ?? null), // número de resolución automático
                 [
                     'type' => $type,
                     'code' => $codes->next($type),
@@ -180,6 +181,7 @@ class AgreementController extends Controller
     public function qr(Agreement $agreement): JsonResponse
     {
         Gate::authorize('view', $agreement);
+        abort_unless($agreement->status === AgreementStatus::Firmado, 422, 'El código QR se genera cuando el convenio está firmado.');
         return response()->json(['payload' => config('convenios.qr_prefix') . $agreement->qr_token]);
     }
 

@@ -55,7 +55,10 @@ class DocumentsExportQrTest extends ApiTestCase
 
     public function test_qr_es_opaco_y_respeta_permisos(): void
     {
-        $a = Agreement::where('code', 'CE-PAS-2026-044')->first();
+        $borrador = Agreement::where('code', 'CE-PAS-2026-044')->first();
+        $this->as('admin@unlpam.example')->getJson("/api/agreements/{$borrador->id}/qr")->assertStatus(422); // sin firmar no hay QR
+
+        $a = Agreement::where('code', 'CM-COL-2023-007')->first(); // firmado, fuera de Agronomía
         $payload = $this->as('admin@unlpam.example')->getJson("/api/agreements/{$a->id}/qr")->json('payload');
         $this->assertStringNotContainsString($a->code, $payload);
         $this->assertMatchesRegularExpression('/^UNLPAM-CONV:[A-Za-z0-9]{40}$/', $payload);

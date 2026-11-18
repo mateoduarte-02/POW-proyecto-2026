@@ -9,7 +9,7 @@ export interface Agreement {
   unit?: { id: number; name: string }; unit_id: number; counterparts: string[];
   signed_at: string | null; ends_at: string | null; ends_label: string; notice_date: string | null;
   days_to_end: number | null; validity: string; version: number; updated_at: string;
-  object?: string | null; resolution_label?: string | null; file_reference?: string | null;
+  legal_framework?: string | null; resolution_label?: string | null; file_reference?: string | null;
   parties?: { id: number; role: string; name: string; representative: { full_name: string; position: string } | null }[];
   documents?: { id: number; category: string; version: number; original_name: string; size_bytes: number; sha256: string }[];
 }

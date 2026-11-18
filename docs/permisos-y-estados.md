@@ -25,7 +25,7 @@ El alcance se aplica en el servidor a fichas, búsquedas, exportaciones, estadí
 | Responder observaciones | ✔ | ✔ | — | — |
 | Aprobar (revisión → aprobado) | ✔ | — | ✔ | — |
 | Devolver para corrección (revisión → borrador) | ✔ | — | ✔ | — |
-| Registrar firma (aprobado → firmado) | ✔ | ✔ | — | — |
+| Registrar firma (aprobado → firmado) | — | — | ✔ | — |
 | Volver un aprobado a borrador | ✔ | — | — | — |
 | Rescindir (firmado → rescindido) | ✔ | ✔ | — | — |
 | Archivar | ✔ | — | — | — |
@@ -52,6 +52,8 @@ stateDiagram-v2
 - Toda transición exige un **fundamento** de al menos 5 caracteres, que queda en `status_transitions` y en la auditoría.
 - La **aprobación es administrativa**: no equivale a firma digital ni a certificación de legalidad.
 - Al registrar la firma, si el convenio no tenía fecha de inicio, se toma la fecha de firma.
+- El código QR solo existe para convenios **firmados**.
+- Al crear un convenio se le asigna solo el **número de resolución**: el siguiente del año en curso (órgano por defecto: Consejo Superior).
 - Cada cambio de estado genera alertas para gestión y administración de la unidad.
   Al pasar a revisión con revisor asignado, se le avisa a esa persona.
 - La matriz de transiciones está en `backend/app/Enums/AgreementStatus.php` (`TRANSITIONS`).
