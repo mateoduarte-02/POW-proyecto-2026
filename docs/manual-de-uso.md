@@ -52,7 +52,7 @@ En **Convenios**:
 2. En **Contraparte**, elegí una institución existente o **+ Crear nueva institución…** y completá sus datos: nombre, tipo, CUIT, correo y domicilio.
 3. En **Representante de la contraparte**, elegí quién firma o **+ Agregar nuevo representante…**, con nombre, cargo y desde cuándo está en funciones.
 4. Si es un específico o una adenda, vinculá el **convenio marco** o el instrumento que modifica.
-5. Completá **título, unidad, objeto, alcance, obligaciones, resolución, expediente y plazos**.
+5. Completá **título, unidad, marco legal, expediente y plazos**. El número de resolución se asigna solo; el inicio viene con la fecha de hoy y el preaviso se calcula solo (la mitad de la duración + 5 días).
 6. Hacé clic en **Guardar borrador**. El sistema le asigna un **código único** (por ejemplo, `CE-COL-2026-059`).
 
 ![Nuevo convenio con institución nueva](img/04-nuevo-convenio.png)
@@ -78,7 +78,7 @@ La ficha muestra el estado del trámite (la etiqueta de color junto al código),
 | Enviar a revisión | Gestión | **Enviar a revisión** | Fundamento y, opcionalmente, revisor/a asignado/a |
 | Aprobar | Revisión | **Aprobar** (en la ficha o en *Revisión*) | Fundamento. Se bloquea si hay observaciones pendientes o requisitos sin cumplir |
 | Devolver | Revisión | **Devolver para corrección** | La observación, que queda vinculada al trámite |
-| Registrar firma | Gestión | **Registrar firma** | Fecha de firma (no futura) y fundamento |
+| Registrar firma | Revisión | **Registrar firma** | Fecha de firma (no futura) y fundamento |
 | Rescindir | Gestión o Administración | **Rescindir** | Fundamento |
 | Archivar | Administración | **Archivar** | Fundamento |
 
@@ -122,4 +122,4 @@ Gestión siempre trabaja sobre una unidad. Los cargos como decano o secretaría 
 
 ## 12. Código QR
 
-En la ficha, **Código QR** muestra un código que la app del celular puede escanear para abrir ese convenio. El QR no contiene datos del convenio, solo una referencia opaca, y la app abre la ficha únicamente si el usuario tiene permiso.
+En la ficha de un convenio **firmado**, **Código QR** muestra un código que la app del celular puede escanear para abrir ese convenio. El QR no contiene datos del convenio, solo una referencia opaca, y la app abre la ficha únicamente si el usuario tiene permiso.

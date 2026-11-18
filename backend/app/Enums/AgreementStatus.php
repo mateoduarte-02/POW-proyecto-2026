@@ -19,7 +19,7 @@ enum AgreementStatus: string
     public const TRANSITIONS = [
         'borrador' => ['revision' => ['admin', 'gestion']],
         'revision' => ['aprobado' => ['admin', 'revision'], 'borrador' => ['admin', 'revision']],
-        'aprobado' => ['firmado' => ['admin', 'gestion'], 'borrador' => ['admin']],
+        'aprobado' => ['firmado' => ['revision'], 'borrador' => ['admin']], // firma la autoridad firmante
         'firmado' => ['rescindido' => ['admin', 'gestion'], 'archivado' => ['admin']],
         'rescindido' => ['archivado' => ['admin']],
         'archivado' => [],

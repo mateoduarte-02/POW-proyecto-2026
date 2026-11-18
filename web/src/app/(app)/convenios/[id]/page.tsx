@@ -20,10 +20,8 @@ type Tab = (typeof TABS)[number][0];
 
 const toDraft = (a: Agreement): AgreementDraft => ({
   title: a.title, unit_id: String(a.unit_id), is_internal: a.is_internal,
-  object: a.object ?? '', scope: a.scope ?? '', obligations: a.obligations ?? '', termination_conditions: a.termination_conditions ?? '',
-  legal_framework: a.legal_framework ?? '', resolution_body: a.resolution_body ?? '', resolution_number: a.resolution_number ? String(a.resolution_number) : '',
-  resolution_year: a.resolution_year ? String(a.resolution_year) : '', file_reference: a.file_reference ?? '', renewal_conditions: a.renewal_conditions ?? '',
-  confidentiality: a.confidentiality ?? 'ninguna', notes: a.notes ?? '', starts_at: a.starts_at ?? '', ends_at: a.ends_at ?? '', notice_days: a.notice_days != null ? String(a.notice_days) : '',
+  legal_framework: a.legal_framework ?? '', resolution_body: a.resolution_body ?? 'consejo_superior', file_reference: a.file_reference ?? '',
+  confidentiality: a.confidentiality ?? 'ninguna', starts_at: a.starts_at ?? '', ends_at: a.ends_at ?? '', notice_days: a.notice_days != null ? String(a.notice_days) : '',
 });
 
 interface TransitionReq { to: Status; title: string; needsDate?: boolean; needsReviewer?: boolean; danger?: boolean }
@@ -133,7 +131,7 @@ export default function FichaPage() {
           </div>
           {!offline && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button className="btn" onClick={openQr}><Icon name="qr" />Código QR</button>
+              {a.status === 'firmado' && <button className="btn" onClick={openQr}><Icon name="qr" />Código QR</button>}
               {canEdit && !editing && <button className="btn" onClick={startEdit}><Icon name="edit" />Editar</button>}
               {actions.map((x) => (
                 <button key={x.to} className={`btn ${x.danger ? 'danger' : 'primary'}`} onClick={() => setTr(x)}>{x.title}</button>
@@ -161,18 +159,12 @@ export default function FichaPage() {
             {tab === 'datos' && !editing && (
               <section className="card" style={{ padding: '20px 22px' }}>
                 <dl className="dl">
-                  <div className="full"><dt>Objeto</dt><dd>{a.object || '—'}</dd></div>
-                  <div className="full"><dt>Alcance</dt><dd>{a.scope || '—'}</dd></div>
-                  <div className="full"><dt>Obligaciones</dt><dd>{a.obligations || '—'}</dd></div>
-                  <div className="full"><dt>Condiciones de rescisión</dt><dd>{a.termination_conditions || '—'}</dd></div>
                   <div><dt>Unidad responsable</dt><dd>{a.unit?.name}</dd></div>
                   <div><dt>Resolución</dt><dd>{a.resolution_label ?? 'Pendiente'}</dd></div>
                   <div><dt>Expediente</dt><dd className={a.file_reference ? 'mono' : ''}>{a.file_reference || '—'}</dd></div>
                   <div><dt>Marco legal</dt><dd>{a.legal_framework || '—'}</dd></div>
-                  <div><dt>Condiciones de renovación</dt><dd>{a.renewal_conditions || '—'}</dd></div>
                   <div><dt>Confidencialidad</dt><dd>{{ ninguna: 'Sin cláusula', estandar: 'Cláusula estándar', reservada: 'Reservada' }[a.confidentiality ?? 'ninguna']}</dd></div>
                   <div><dt>Revisor/a asignado/a</dt><dd>{a.reviewer?.name ?? '—'}</dd></div>
-                  <div className="full"><dt>Notas</dt><dd>{a.notes || '—'}</dd></div>
                 </dl>
               </section>
             )}
@@ -190,7 +182,7 @@ export default function FichaPage() {
                     </div>
                   </div>
                 )}
-                <AgreementFields d={draft} set={(p) => setDraft({ ...draft, ...p })} errors={errors} type={a.type} />
+                <AgreementFields d={draft} set={(p) => setDraft({ ...draft, ...p })} errors={errors} type={a.type} resolucion={{ number: a.resolution_number, year: a.resolution_year }} />
                 <div style={{ padding: '16px 22px', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                   <button className="btn quiet" onClick={() => { setEditing(false); setConflict(null); }}>Cancelar</button>
                   <button className="btn primary" onClick={() => saveEdit()}>Guardar cambios</button>

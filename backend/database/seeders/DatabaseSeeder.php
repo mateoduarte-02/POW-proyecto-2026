@@ -102,7 +102,7 @@ class DatabaseSeeder extends Seeder
                 'scope' => $d['type']->isFramework() ? 'Marco general de vinculación. Las acciones concretas se instrumentan mediante convenios específicos.' : 'Acciones, plazos y responsables definidos en el plan de trabajo del anexo.',
                 'obligations' => $d['type']->isFramework() ? 'No genera obligaciones económicas ni de hacer de forma directa.' : 'Cada parte designa responsables y presenta informes semestrales.',
                 'termination_conditions' => 'Cualquiera de las partes puede rescindir con preaviso fehaciente de 60 días.',
-                'legal_framework' => $d['type']->family() === 'pasantia' ? 'Ley 26.427 de Pasantías Educativas' : 'Estatuto UNLPam',
+                'legal_framework' => $d['type']->family() === 'pasantia' ? 'Reglamentaciones específicas' : 'Estatuto universitario',
                 'resolution_body' => $d['res'][0] ?? null, 'resolution_number' => $d['res'][1] ?? null, 'resolution_year' => $d['res'][2] ?? null,
                 'file_reference' => $d['file'] ?? null,
                 'renewal_conditions' => ($d['ends'] ?? null) ? 'Renovación expresa por igual período.' : null,

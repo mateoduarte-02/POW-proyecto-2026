@@ -17,16 +17,32 @@ class Agreement extends Model
     /** Campos que el equipo gestor puede editar en la ficha. */
     public const EDITABLE = [
         'title', 'unit_id', 'is_internal', 'object', 'scope', 'obligations', 'termination_conditions',
-        'legal_framework', 'resolution_body', 'resolution_number', 'resolution_year', 'file_reference',
+        'legal_framework', 'resolution_body', 'file_reference',
         'renewal_conditions', 'confidentiality', 'notes', 'starts_at', 'ends_at', 'notice_days',
     ];
 
     protected $fillable = [
         'code', 'type', 'status', 'signed_at', 'reviewer_id', 'qr_token', 'version',
-        'created_by', 'updated_by', ...self::EDITABLE,
+        'created_by', 'updated_by', 'resolution_number', 'resolution_year', ...self::EDITABLE,
     ];
 
     protected $hidden = ['qr_token'];
+
+    /**
+     * Datos de la resolución que se ponen solos al crear un convenio:
+     * año actual y el número siguiente al último de ese año (1, 2, 3...).
+     * Si no se eligió órgano emisor, se usa Consejo Superior.
+     */
+    public static function resolucionNueva(?string $organo): array
+    {
+        $anio = (int) date('Y');
+        $ultimo = (int) self::where('resolution_year', $anio)->max('resolution_number');
+        return [
+            'resolution_body' => $organo ?: 'consejo_superior',
+            'resolution_year' => $anio,
+            'resolution_number' => $ultimo + 1,
+        ];
+    }
 
     protected function casts(): array
     {
