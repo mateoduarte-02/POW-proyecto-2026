@@ -19,6 +19,7 @@ class DashboardController extends Controller
     public function __invoke(Request $r): JsonResponse
     {
         $user = $r->user();
+        abort_unless(! $user->hasRole('admin'), 403, 'Administración no tiene permiso para ver el panel.');
         $base = fn () => Agreement::query()->visibleTo($user);
         $window = (int) config('convenios.alert_window_days', 90);
 
@@ -47,7 +48,7 @@ class DashboardController extends Controller
             ->latest('id')
             ->limit(10)
             ->get();
-        $pendingSignatures = $user->hasRole('admin', 'gestion')
+        $pendingSignatures = $user->hasRole('gestion')
             ? $base()->with('unit')->where('status', AgreementStatus::Aprobado->value)->orderBy('updated_at')->limit(10)->get()
             : collect();
 

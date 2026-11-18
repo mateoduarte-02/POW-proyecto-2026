@@ -70,7 +70,7 @@ erDiagram
 | ends_at | DATE | no | ≥ `starts_at` | Vencimiento. Si falta, se muestra "Sin vencimiento registrado" |
 | notice_days | SMALLINT | no | 0–730 | Días de preaviso antes del vencimiento |
 | status | VARCHAR(20) | sí | ver circuito de estados | Estado del trámite |
-| reviewer_id | FK users | no | rol revisión | Revisor/a asignado/a |
+| reviewer_id | FK users | no | rol `revision` (Autoridad firmante) | Revisor/a asignado/a |
 | qr_token | VARCHAR(48) | sí | único, aleatorio | Referencia opaca para el QR |
 | version | INT | sí | ≥ 1 | Control de concurrencia |
 | created_by, updated_by | FK users | no | | Autoría |
@@ -106,7 +106,7 @@ Valores calculados (no se guardan):
 | name | VARCHAR | sí | | Nombre |
 | email | VARCHAR único | sí | email | Usuario de ingreso |
 | password | hash bcrypt | sí | ≥ 10, letras y números | Contraseña |
-| role | ENUM | sí | `admin`, `gestion`, `revision`, `consulta` | Rol |
+| role | ENUM | sí | `admin`, `gestion`, `revision`, `consulta` | Rol; `revision` se muestra como Autoridad firmante |
 | unit_id | FK nullable | no | | `NULL` = alcance global |
 | active | BOOLEAN | sí | | Desactivar revoca los tokens |
 

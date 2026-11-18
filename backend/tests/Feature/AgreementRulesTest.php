@@ -46,8 +46,9 @@ class AgreementRulesTest extends ApiTestCase
     public function test_edicion_con_version_vieja_responde_409_y_no_sobrescribe(): void
     {
         $a = Agreement::where('code', 'CE-COL-2026-052')->first(); // borrador
-        $this->as('admin@unlpam.example')->putJson("/api/agreements/{$a->id}", ['title' => 'Primera edición válida', 'version' => $a->version])->assertOk();
-        $this->as('admin@unlpam.example')->putJson("/api/agreements/{$a->id}", ['title' => 'Edición basada en versión vieja', 'version' => $a->version])
+        $manager = $this->asGestionForUnit($a->unit_id);
+        $manager->putJson("/api/agreements/{$a->id}", ['title' => 'Primera edición válida', 'version' => $a->version])->assertOk();
+        $manager->putJson("/api/agreements/{$a->id}", ['title' => 'Edición basada en versión vieja', 'version' => $a->version])
             ->assertStatus(409)->assertJsonPath('code', 'version_conflict');
 
         $this->assertSame('Primera edición válida', $a->fresh()->title);
@@ -55,25 +56,25 @@ class AgreementRulesTest extends ApiTestCase
 
     public function test_no_se_aprueba_con_menos_de_dos_partes(): void
     {
-        $a = $this->as('admin@unlpam.example')->postJson('/api/agreements', [
+        $a = $this->as('gestion.fi@unlpam.example')->postJson('/api/agreements', [
             'title' => 'Convenio con una sola parte', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi(),
         ])->json('data');
 
-        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Envío a revisión'])
+        $this->as('gestion.fi@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Envío a revisión'])
             ->assertStatus(422)->assertJsonPath('code', 'parties_min');
     }
 
     public function test_circuito_completo_registra_transiciones_con_fundamento(): void
     {
-        $admin = $this->as('admin@unlpam.example');
-        $a = $admin->postJson('/api/agreements', ['title' => 'Circuito completo de prueba', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi()])->json('data');
+        $gestion = $this->as('gestion.fi@unlpam.example');
+        $a = $gestion->postJson('/api/agreements', ['title' => 'Circuito completo de prueba', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi()])->json('data');
         $org = Organization::first();
-        $admin->postJson("/api/agreements/{$a['id']}/parties", ['role' => 'contraparte', 'organization_id' => $org->id])->assertCreated();
+        $gestion->postJson("/api/agreements/{$a['id']}/parties", ['role' => 'contraparte', 'organization_id' => $org->id])->assertCreated();
 
         $pdf = \Illuminate\Http\UploadedFile::fake()->createWithContent('texto.pdf', "%PDF-1.4\n%%EOF");
-        $admin->post("/api/agreements/{$a['id']}/documents", ['file' => $pdf, 'category' => 'principal'], ['Accept' => 'application/json'])->assertCreated();
+        $gestion->post("/api/agreements/{$a['id']}/documents", ['file' => $pdf, 'category' => 'principal'], ['Accept' => 'application/json'])->assertCreated();
 
-        $admin->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Documentación completa'])->assertOk();
+        $gestion->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'revision', 'reason' => 'Documentación completa'])->assertOk();
         $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'aprobado', 'reason' => 'Sin observaciones'])->assertOk();
         $this->as('revision@unlpam.example')->postJson("/api/agreements/{$a['id']}/transition", ['to' => 'firmado', 'reason' => 'Firma registrada', 'signed_at' => now()->toDateString()])
             ->assertOk()->assertJsonPath('data.status', 'firmado');
@@ -107,7 +108,7 @@ class AgreementRulesTest extends ApiTestCase
     {
         $esp = Agreement::where('code', 'CE-COL-2026-052')->first();           // específico de colaboración
         $marcoPas = Agreement::where('code', 'CM-PAS-2024-012')->first();      // marco de pasantía
-        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$esp->id}/links", ['related_id' => $marcoPas->id, 'relation' => 'enmarca'])
+        $this->asGestionForUnit($esp->unit_id)->postJson("/api/agreements/{$esp->id}/links", ['related_id' => $marcoPas->id, 'relation' => 'enmarca'])
             ->assertStatus(422)->assertJsonPath('code', 'incompatible_framework');
     }
 
@@ -115,10 +116,38 @@ class AgreementRulesTest extends ApiTestCase
     {
         $original = Agreement::where('code', 'CE-COL-2025-031')->first();
         $before = $original->only(['title', 'ends_at', 'status', 'version']);
-        $this->as('admin@unlpam.example')->postJson('/api/agreements', [
+        $this->asGestionForUnit($original->unit_id)->postJson('/api/agreements', [
             'title' => 'Adenda de prueba sobre suelos', 'type' => 'adenda', 'unit_id' => $original->unit_id,
             'related_id' => $original->id, 'relation' => 'modifica',
         ])->assertCreated();
         $this->assertEquals($before, $original->fresh()->only(['title', 'ends_at', 'status', 'version']));
+    }
+
+    public function test_administracion_no_puede_operar_convenios(): void
+    {
+        $this->as('admin@unlpam.example')->postJson('/api/agreements', [
+            'title' => 'Alta no permitida', 'type' => 'marco_colaboracion', 'unit_id' => $this->fi(),
+        ])->assertForbidden();
+
+        $draft = Agreement::where('code', 'CE-COL-2026-052')->first();
+        $this->as('admin@unlpam.example')->putJson("/api/agreements/{$draft->id}", [
+            'title' => 'Edición no permitida', 'version' => $draft->version,
+        ])->assertForbidden();
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$draft->id}/parties", [
+            'role' => 'contraparte', 'organization_id' => Organization::first()->id,
+        ])->assertForbidden();
+
+        $revision = Agreement::where('code', 'CE-PAS-2026-044')->first();
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$revision->id}/transition", [
+            'to' => 'aprobado', 'reason' => 'Intento de aprobación',
+        ])->assertStatus(422)->assertJsonPath('code', 'forbidden_transition');
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$revision->id}/transition", [
+            'to' => 'borrador', 'reason' => 'Intento de devolución',
+        ])->assertStatus(422)->assertJsonPath('code', 'forbidden_transition');
+
+        $approved = Agreement::where('code', 'CM-COL-2026-018')->first();
+        $this->as('admin@unlpam.example')->postJson("/api/agreements/{$approved->id}/transition", [
+            'to' => 'firmado', 'reason' => 'Intento de firma', 'signed_at' => now()->toDateString(),
+        ])->assertStatus(422)->assertJsonPath('code', 'forbidden_transition');
     }
 }

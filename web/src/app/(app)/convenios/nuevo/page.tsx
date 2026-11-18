@@ -61,7 +61,7 @@ export default function NuevoConvenioPage() {
       .then((r) => setRelatedOpts(r.data)).catch(() => setRelatedOpts([]));
   }, [type, compat]);
 
-  if (!can('admin', 'gestion')) {
+  if (!can('gestion')) {
     return <div className="banner warn" role="alert"><Icon name="shield" />Tu rol no permite crear convenios.</div>;
   }
 

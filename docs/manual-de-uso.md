@@ -17,9 +17,9 @@ Abrí `http://localhost:3000` e ingresá con tu correo institucional y tu contra
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Administración** | Todo lo de gestión y revisión en cualquier unidad. Además archiva convenios y administra usuarios. |
-| **Gestión** | Carga y edita los convenios de su unidad (partes, personas, documentos), los envía a revisión y registra la firma. |
-| **Revisión** | Revisa los convenios asignados: deja observaciones, los devuelve para corrección o los aprueba. |
+| **Administración** | Consulta convenios de todas las unidades, exporta el registro CSV, consulta auditorías y administra usuarios. No ve los paneles operativos ni puede modificar o cambiar estados de convenios. |
+| **Gestión** | Carga y edita los convenios de su unidad (partes, personas, documentos) y los envía a revisión. No tiene acceso al panel Revisión ni registra firmas. |
+| **Autoridad firmante** | Revisa convenios: deja observaciones, los devuelve para corrección, los aprueba y registra su firma. |
 | **Consulta** | Solo lectura: ve convenios, panel y documentos de su alcance, sin modificar nada. |
 
 El **alcance** limita lo que cada persona ve: *global* (todas las unidades) o una *unidad* en particular. La matriz completa está en [permisos-y-estados.md](permisos-y-estados.md).
@@ -32,7 +32,7 @@ Muestra:
 - los **plazos próximos y vencidos**;
 - las estadísticas **por estado, tipo, unidad y año de firma**.
 
-Todo respeta tu alcance.
+Todo respeta tu alcance. Este panel no está disponible para Administración.
 
 ![Panel general](img/02-panel.png)
 
@@ -46,7 +46,7 @@ En **Convenios**:
 
 ![Registro de convenios](img/03-registro.png)
 
-## 5. Cargar un convenio nuevo (Gestión o Administración)
+## 5. Cargar un convenio nuevo (Gestión)
 
 1. Tocá **Nuevo convenio** y elegí el **tipo de instrumento**.
 2. En **Contraparte**, elegí una institución existente o **+ Crear nueva institución…** y completá sus datos: nombre, tipo, CUIT, correo y domicilio.
@@ -59,7 +59,7 @@ En **Convenios**:
 
 ## 6. Completar la ficha
 
-La ficha muestra el estado del trámite (la etiqueta de color junto al código), los plazos y el **verificador de requisitos**. El verificador controla tres cosas antes de aprobar: al menos dos partes, el documento principal y, en pasantías, el máximo de 20 h semanales. Las pestañas son:
+La ficha muestra el estado del trámite (la etiqueta de color junto al código), los plazos y el **verificador de requisitos**. Administración puede consultar la ficha, sus documentos y su auditoría, pero no editarla ni realizar acciones operativas. El verificador controla tres cosas antes de aprobar: al menos dos partes, el documento principal y, en pasantías, el máximo de 20 h semanales. Las pestañas son:
 
 - **Partes:** **Agregar parte** registra a la UNLPam (la unidad que corresponda) y a cada contraparte con su representante. También acá se pueden crear instituciones o representantes nuevos. **Antes de aprobar tiene que haber al menos dos partes.**
 - **Personas:** responsables, pasantes y tutores. En pasantías se completan carrera, horas semanales, seguro y tutor. El verificador bloquea más de 20 h semanales.
@@ -76,23 +76,22 @@ La ficha muestra el estado del trámite (la etiqueta de color junto al código),
 | Paso | Quién | Botón | Qué pide |
 |---|---|---|---|
 | Enviar a revisión | Gestión | **Enviar a revisión** | Fundamento y, opcionalmente, revisor/a asignado/a |
-| Aprobar | Revisión | **Aprobar** (en la ficha o en *Revisión*) | Fundamento. Se bloquea si hay observaciones pendientes o requisitos sin cumplir |
-| Devolver | Revisión | **Devolver para corrección** | La observación, que queda vinculada al trámite |
-| Registrar firma | Revisión | **Registrar firma** | Fecha de firma (no futura) y fundamento |
-| Rescindir | Gestión o Administración | **Rescindir** | Fundamento |
-| Archivar | Administración | **Archivar** | Fundamento |
+| Aprobar | Autoridad firmante | **Aprobar** (en la ficha o en *Revisión*) | Fundamento. Se bloquea si hay observaciones pendientes o requisitos sin cumplir |
+| Devolver | Autoridad firmante | **Devolver para corrección** | La observación, que queda vinculada al trámite |
+| Registrar firma | Autoridad firmante | **Registrar firma** | Fecha de firma (no futura) y fundamento |
+| Rescindir | Gestión | **Rescindir** | Fundamento |
 
 La aprobación es **administrativa**: no equivale a firma digital ni a certificación de legalidad.
 
 ## 8. Bandeja de revisión (Revisión)
 
-Lista los convenios en revisión. Al elegir uno se ven sus datos, el verificador y las observaciones. Desde ahí se agrega una observación, se devuelve para corrección o se aprueba.
+Lista los convenios en revisión. Al elegir uno se ven sus datos, el verificador y las observaciones. Desde ahí se agrega una observación, se devuelve para corrección o se aprueba. Este panel no está disponible para Gestión ni Administración. Autoridad firmante también puede aprobar y registrar firmas desde la ficha móvil.
 
 ![Bandeja de revisión](img/08-revision.png)
 
 ## 9. Alertas
 
-La campana del menú lateral y la sección **Alertas** avisan cuando:
+La campana del menú lateral y la sección **Alertas** (no disponibles para Administración) avisan cuando:
 - se te asigna una revisión;
 - un convenio cambia de estado;
 - un convenio entra en **preaviso** o está por **vencer**.
@@ -103,7 +102,7 @@ Cada aviso tiene **Abrir ficha** y se puede marcar como leído.
 
 ## 10. Trabajo sin conexión
 
-Si se corta la conexión, aparece **Sin conexión** en el menú lateral. Podés seguir consultando la copia local y cargar o editar borradores: quedan en **Sincronización** y se envían solos al volver la conexión.
+Si se corta la conexión, aparece **Sin conexión** en el menú lateral. Gestión puede seguir consultando la copia local y cargar o editar borradores: quedan en **Sincronización** y se envían solos al volver la conexión. Administración no accede al panel de Sincronización.
 
 Si alguien guardó una versión más nueva mientras tanto, el cambio **no se pisa**: queda como conflicto para que elijas entre conservar la versión del servidor o reaplicar tus cambios.
 
@@ -114,7 +113,7 @@ Si alguien guardó una versión más nueva mientras tanto, el cambio **no se pis
 En **Usuarios**:
 - **Nuevo usuario** crea una cuenta con nombre, correo, contraseña inicial, **rol** y **alcance**.
 - **Editar** cambia el rol, la unidad o la contraseña.
-- **Desactivar** impide el ingreso y cierra las sesiones abiertas de esa persona.
+- **Desactivar** impide el ingreso, cierra las sesiones abiertas y quita al usuario del listado visible. El registro queda conservado en la base de datos con estado inactivo.
 
 Gestión siempre trabaja sobre una unidad. Los cargos como decano o secretaría se representan con estos cuatro roles.
 

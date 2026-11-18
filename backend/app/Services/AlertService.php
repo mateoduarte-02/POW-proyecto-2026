@@ -46,7 +46,7 @@ class AlertService
     public function statusChanged(Agreement $a, ?string $from, string $to, ?int $actorId, int $transitionId): void
     {
         $label = AgreementStatus::from($to)->label();
-        foreach ($this->recipients($a, ['admin', 'gestion']) as $u) {
+        foreach ($this->recipients($a, ['gestion']) as $u) {
             if ($u->id === $actorId) continue;
             $this->push($u, $a, 'cambio_estado',
                 "{$a->code} pasó a {$label}",
@@ -57,7 +57,7 @@ class AlertService
 
     public function observationAdded(Agreement $a, int $observationId): void
     {
-        foreach ($this->recipients($a, ['admin', 'gestion']) as $u) {
+        foreach ($this->recipients($a, ['gestion']) as $u) {
             $this->push($u, $a, 'observacion',
                 "Nueva observación en {$a->code}",
                 $a->title,
@@ -92,7 +92,7 @@ class AlertService
                     }
                 }
 
-                foreach ($this->recipients($a, ['admin', 'gestion', 'consulta']) as $u) {
+                foreach ($this->recipients($a, ['gestion', 'consulta']) as $u) {
                     foreach ($events as [$kind, $title, $body]) {
                         if ($this->push($u, $a, $kind, $title, $body, "{$kind}:{$a->id}:{$a->ends_at->toDateString()}")) {
                             $created++;

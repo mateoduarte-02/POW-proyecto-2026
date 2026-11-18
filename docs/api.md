@@ -42,7 +42,7 @@ Códigos de regla de negocio (`code`):
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/users` | admin global | Lista de usuarios. Con `?role=revision`, cualquier usuario obtiene los revisores disponibles para asignar. |
+| GET | `/users` | admin global | Lista usuarios activos. Con `?role=revision`, cualquier usuario obtiene las autoridades firmantes activas disponibles para asignar. `revision` se conserva como código interno/API del rol. |
 | POST | `/users` | admin global | `{ name, email, password (mín. 10, letras y números), role, unit_id? }` |
 | PATCH | `/users/{id}` | admin global | Cambiar rol, unidad o contraseña, o desactivar (revoca los tokens). |
 
@@ -83,7 +83,7 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| POST | `/agreements` | admin, gestión (unidad propia) | Alta como borrador. Body: campos de la ficha + `type` y, opcional, `related_id` + `relation` (vínculo inicial). Genera `code` único y registra la unidad como primera parte. |
+| POST | `/agreements` | gestión (unidad propia) | Alta como borrador. Body: campos de la ficha + `type` y, opcional, `related_id` + `relation` (vínculo inicial). Genera `code` único y registra la unidad como primera parte. |
 | GET | `/agreements/{id}` | ver (alcance) | Ficha completa: partes, personas, documentos, antecedentes, derivados, transiciones. Queda auditado. |
 | PUT | `/agreements/{id}` | editar (solo borrador) | Campos a cambiar + **`version` obligatoria**. 409 si cambió. |
 | POST | `/agreements/{id}/transition` | según la matriz | `{ to, reason, signed_at? (firmado), reviewer_id? (revisión), version? }` |
@@ -92,7 +92,7 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 | POST | `/agreements/{id}/qr/rotate` | gestionar | Invalida el QR anterior. |
 | GET | `/qr/{payload}` | ver | Resuelve el QR. 404 si no existe **o** si no hay permiso. |
 | GET | `/agreements/export` | ver | CSV de los resultados filtrados autorizados (mismos filtros que el registro). Celdas con fórmulas neutralizadas. |
-| GET | `/agreements/{id}/audit` | admin | Últimas 200 acciones sobre el convenio y sus documentos. |
+| GET | `/agreements/{id}/audit` | admin (en su alcance) | Últimas 200 acciones sobre el convenio y sus documentos. |
 
 ### Partes, personas y vínculos
 
@@ -116,9 +116,11 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 
 ## Revisión
 
+El rol visible **Autoridad firmante** conserva el código `revision` en la API.
+
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/reviews` | ver | Bandeja: convenios en revisión dentro del alcance (`?mine=1`: solo los asignados a mí). |
+| GET | `/reviews` | ver (excepto admin) | Bandeja: convenios en revisión dentro del alcance (`?mine=1`: solo los asignados a mí). |
 | GET | `/agreements/{id}/observations` | ver | Observaciones con responsable, fecha, contenido, respuesta y resolución. |
 | POST | `/agreements/{id}/observations` | revisión | `{ body }` |
 | POST | `/agreements/{id}/return` | revisión | `{ body }` → crea la observación y devuelve el convenio a borrador. |
@@ -128,15 +130,15 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 ## Panel — `/dashboard`
 
 `GET /dashboard` → totales, convenios por estado, por tipo, por unidad y por año de firma, próximos a vencer, vencidos y personas únicas.
-Todo se calcula dentro del alcance del usuario.
+Todo se calcula dentro del alcance del usuario. Administración recibe 403; el panel no forma parte de sus permisos.
 
 ## Alertas — `/alerts`
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/alerts` | `?unread=1`, `?since=ISO8601`. Respuesta: `{ data: [{ id, kind, title, body, read, created_at, agreement: { id, code, title, type_label, status_label, ends_at }, link }], unread }` |
-| POST | `/alerts/{id}/read` | Marcar como leída. |
-| POST | `/alerts/read-all` | Marcar todas como leídas. |
+| GET | `/alerts` | Todos excepto admin. Parámetros `?unread=1`, `?since=ISO8601`. Respuesta: `{ data: [{ id, kind, title, body, read, created_at, agreement: { id, code, title, type_label, status_label, ends_at }, link }], unread }` |
+| POST | `/alerts/{id}/read` | Todos excepto admin: marcar como leída. |
+| POST | `/alerts/read-all` | Todos excepto admin: marcar todas como leídas. |
 
 Valores de `kind`: `revision_asignada`, `cambio_estado`, `observacion`, `preaviso`, `vencimiento`, `vencido`.
 
@@ -144,8 +146,10 @@ Valores de `kind`: `revision_asignada`, `cambio_estado`, `observacion`, `preavis
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/sync/pull?since=` | `{ server_time, agreements: [...], organizations: [...] }` modificados desde `since`. |
-| POST | `/sync/push` | `{ operations: [{ client_op_id, action: create\|update, agreement_id?, version?, data }] }` → `{ results: [{ client_op_id, status: applied\|conflict\|rejected\|error, agreement?, server?, errors? }] }` |
+| GET | `/sync/pull?since=` | Todos excepto admin: `{ server_time, agreements: [...], organizations: [...] }` modificados desde `since`. |
+| POST | `/sync/push` | Todos excepto admin: `{ operations: [{ client_op_id, action: create\|update, agreement_id?, version?, data }] }` → `{ results: [{ client_op_id, status: applied\|conflict\|rejected\|error, agreement?, server?, errors? }] }` |
+
+El rol admin puede consultar y exportar convenios dentro de su alcance, descargar documentos y consultar auditorías. No puede acceder a `/dashboard`, `/reviews`, `/alerts` ni `/sync`, ni ejecutar operaciones de escritura sobre convenios.
 
 ## Ejemplo
 

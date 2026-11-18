@@ -21,7 +21,7 @@ class RepresentativeController extends Controller
 
     public function store(Request $r): JsonResponse
     {
-        abort_unless($r->user()->hasRole('admin', 'gestion'), 403);
+        abort_unless($r->user()->hasRole('gestion'), 403);
         $data = $r->validate([
             'unit_id' => ['nullable', 'required_without:organization_id', 'exists:units,id'],
             'organization_id' => ['nullable', 'required_without:unit_id', 'exists:organizations,id'],

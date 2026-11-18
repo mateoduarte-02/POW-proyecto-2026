@@ -20,7 +20,8 @@ const STATUS: Record<string, string> = { borrador: 'Borrador', revision: 'En rev
 
 export default function HomeScreen() {
   const { user } = useSession();
-  const canSign = user?.role === 'admin' || user?.role === 'gestion';
+  const canSign = user?.role === 'gestion';
+  const showReviewStats = user?.role !== 'gestion';
   const { c } = useTheme();
   const params = useLocalSearchParams<{ qrTimeout?: string }>();
   const [d, setD] = useState<Dashboard | null>(null);
@@ -71,7 +72,7 @@ export default function HomeScreen() {
         <SedeCard counts={counts} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <StatTile value={d?.totals.current ?? '–'} label="Vigentes" />
-          <StatTile value={d?.totals.in_review ?? '–'} label="En revisión" />
+          {showReviewStats && <StatTile value={d?.totals.in_review ?? '–'} label="En revisión" />}
           <StatTile value={d?.totals.expiring ?? '–'} label="Por vencer" tone={d?.totals.expiring ? 'warn' : undefined} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>

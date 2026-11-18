@@ -25,6 +25,7 @@ class ReviewController extends Controller
     /** GET /reviews — bandeja: convenios en revisión dentro del alcance. */
     public function queue(Request $r)
     {
+        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para ver la bandeja de revisión.');
         $q = Agreement::with(['unit', 'parties.organization'])
             ->withCount(['observations as pending_observations' => fn ($o) => $o->whereNull('resolved_at')])
             ->visibleTo($r->user())

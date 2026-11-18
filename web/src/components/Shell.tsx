@@ -39,7 +39,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
     } catch { /* sin conexión */ }
   }, []);
 
-  useEffect(() => { refreshCounts(); const t = setInterval(refreshCounts, 60_000); return () => clearInterval(t); }, [refreshCounts, path]);
+  useEffect(() => {
+    if (user?.role === 'admin') return;
+    refreshCounts();
+    const t = setInterval(refreshCounts, 60_000);
+    return () => clearInterval(t);
+  }, [refreshCounts, path, user?.role]);
 
   // Cola de sincronización: se vacía al recuperar la conexión.
   useEffect(() => {
@@ -48,12 +53,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return onQueueChange(update);
   }, []);
   useEffect(() => {
+    if (user?.role === 'admin') return;
     if (!online) return;
     syncNow().then((r) => {
       if (r.applied) toast(`Se sincronizaron ${r.applied} cambios hechos sin conexión.`);
       if (r.conflicts) toast(`${r.conflicts} cambios tienen conflicto con la versión del servidor. Revisalos en Sincronización.`, 'error');
     }).catch(() => {});
-  }, [online, toast]);
+  }, [online, toast, user?.role]);
 
   // Link del menú lateral. Se marca como activo si estamos en esa sección.
   const nav = (href: string, label: string, icon: string) => {
@@ -82,26 +88,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="side-icons">
             {!online && <span className="tag offline" role="status"><Icon name="wifiOff" size={14} />Sin conexión</span>}
-            <Link className="iconbtn" href="/alertas" aria-label={alerts > 0 ? `Alertas: ${alerts} sin leer` : 'Alertas'}>
-              <Icon name="bell" />
-              {alerts > 0 && <span className="pip" aria-hidden="true">{alerts > 9 ? '9+' : alerts}</span>}
-            </Link>
+            {user?.role !== 'admin' && (
+              <Link className="iconbtn" href="/alertas" aria-label={alerts > 0 ? `Alertas: ${alerts} sin leer` : 'Alertas'}>
+                <Icon name="bell" />
+                {alerts > 0 && <span className="pip" aria-hidden="true">{alerts > 9 ? '9+' : alerts}</span>}
+              </Link>
+            )}
             <button className="iconbtn" onClick={toggle} aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}>
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
             </button>
           </div>
         </div>
 
-        {can('admin', 'gestion') && (
+        {can('gestion') && (
           <Link className="btn primary" href="/convenios/nuevo"><Icon name="plus" />Nuevo convenio</Link>
         )}
 
         <nav aria-label="Principal" className="side-nav">
-          {nav('/', 'Inicio', 'home')}
+          {user?.role !== 'admin' && nav('/', 'Inicio', 'home')}
           {nav('/convenios', 'Convenios', 'file')}
-          {nav('/revision', 'Revisión', 'review')}
-          {nav('/alertas', 'Alertas', 'bell')}
-          {nav('/sincronizacion', pending > 0 ? `Sincronización (${pending})` : 'Sincronización', 'sync')}
+          {user?.role !== 'admin' && user?.role !== 'gestion' && nav('/revision', 'Revisión', 'review')}
+          {user?.role !== 'admin' && nav('/alertas', 'Alertas', 'bell')}
+          {user?.role !== 'admin' && nav('/sincronizacion', pending > 0 ? `Sincronización (${pending})` : 'Sincronización', 'sync')}
           {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
         </nav>
 

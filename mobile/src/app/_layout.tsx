@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -9,19 +9,21 @@ import { ThemeProvider, useTheme } from '@/lib/theme';
 
 /** Guardián de navegación: según el estado de la sesión decide qué pantalla mostrar. */
 function Gate() {
-  const { phase } = useSession();
+  const { phase, user } = useSession();
   const { c, dark } = useTheme();
-  const segments = useSegments();
+  const pathname = usePathname();
   const router = useRouter();
-  useAlertPolling(phase === 'unlocked');
+  useAlertPolling(phase === 'unlocked' && user?.role !== 'admin');
 
   useEffect(() => {
     if (phase === 'loading') return;
-    const first = segments[0] as string | undefined;
     const target = { signedOut: 'login', mfa: 'mfa', needsPin: 'pin-setup', locked: 'unlock', unlocked: null }[phase];
-    if (target && first !== target) router.replace(`/${target}` as never);
-    if (!target && (first === 'login' || first === 'pin-setup' || first === 'unlock' || first === undefined)) router.replace('/(tabs)' as never);
-  }, [phase, segments, router]);
+    if (target && pathname !== `/${target}`) router.replace(`/${target}` as never);
+    else if (!target && user?.role === 'admin' && (pathname === '/' || pathname === '/index' || pathname === '/avisos' || pathname === '/(tabs)' || pathname === '/(tabs)/index')) {
+      router.replace('/(tabs)/convenios' as never);
+    }
+    else if (!target && (pathname === '/login' || pathname === '/pin-setup' || pathname === '/unlock' || pathname === '/')) router.replace('/(tabs)' as never);
+  }, [phase, user?.role, pathname, router]);
 
   if (phase === 'loading') {
     return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}><ActivityIndicator color={c.accent} /></View>;

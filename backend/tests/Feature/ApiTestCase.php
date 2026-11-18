@@ -23,4 +23,11 @@ abstract class ApiTestCase extends TestCase
     {
         return $this->actingAs(User::where('email', $email)->firstOrFail(), 'sanctum');
     }
+
+    protected function asGestionForUnit(int $unitId): static
+    {
+        $user = User::where('email', 'gestion.fi@unlpam.example')->firstOrFail();
+        $user->update(['unit_id' => $unitId]);
+        return $this->actingAs($user->fresh(), 'sanctum');
+    }
 }

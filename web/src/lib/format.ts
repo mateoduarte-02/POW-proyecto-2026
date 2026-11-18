@@ -31,14 +31,14 @@ export function validityText(a: Pick<Agreement, 'validity' | 'days_to_end' | 'st
 }
 
 export const ROLE_LABEL: Record<string, string> = {
-  admin: 'Administración', gestion: 'Gestión', revision: 'Revisión', consulta: 'Consulta',
+  admin: 'Administración', gestion: 'Gestión', revision: 'Autoridad firmante', consulta: 'Consulta',
 };
 
 /** Qué puede hacer cada rol (se muestra en la administración de usuarios). */
 export const ROLE_HELP: Record<string, string> = {
-  admin: 'Todo lo de gestión y revisión en cualquier unidad; además archiva convenios y administra usuarios.',
-  gestion: 'Carga y edita los convenios de su unidad (partes, personas, documentos), los envía a revisión y registra la firma.',
-  revision: 'Revisa los convenios asignados: deja observaciones, los devuelve para corrección o los aprueba.',
+  admin: 'Consulta convenios y exporta el registro; además revisa auditorías y administra usuarios.',
+  gestion: 'Carga y edita los convenios de su unidad (partes, personas, documentos) y los envía a revisión.',
+  revision: 'Revisa los convenios: deja observaciones, los devuelve para corrección, los aprueba y registra su firma.',
   consulta: 'Solo lectura: ve los convenios, el panel y los documentos de su alcance, sin modificar nada.',
 };
 

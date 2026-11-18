@@ -88,7 +88,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 Las transiciones de estado, los documentos y la revisión requieren conexión, porque dependen de reglas que solo el servidor puede garantizar.
 
 **App (AsyncStorage):** guarda los convenios consultados, el perfil y la última copia del inicio para verlos sin conexión.
-La app es de consulta, así que no tiene cola de escritura.
+Autoridad firmante puede aprobar y registrar firmas con conexión; la app no tiene cola de escritura.
 
 ## 5. Notificaciones
 
@@ -105,9 +105,9 @@ La app es de consulta, así que no tiene cola de escritura.
 
 - **Diseño centrado en las personas:** cuatro perfiles con tareas distintas.
   - Gestión: alta y carga.
-  - Revisión: bandeja y verificador.
+  - Autoridad firmante: bandeja de revisión y verificador; aprueba y registra firmas.
   - Consulta: búsqueda y exportación.
-  - Administración: todo, más usuarios y auditoría.
+  - Administración: consulta de convenios, exportación CSV, auditoría y gestión de usuarios; sin paneles ni operaciones sobre convenios.
 - **Contraste:** todos los tokens de texto cumplen 4.5:1 en modo claro y oscuro. El modo claro es el predeterminado.
 - **Estados no solo por color:** cada estado tiene etiqueta de texto y punto. Los niveles del verificador combinan ícono y texto.
 - **Teclado y foco:** enlace "Saltar al contenido", foco visible, diálogos con foco inicial, cierre con Escape y devolución del foco. Las pestañas usan `role="tablist"`.
@@ -126,7 +126,7 @@ La app es de consulta, así que no tiene cola de escritura.
 
 | Aspecto | Web | App |
 |---|---|---|
-| Propósito | Gestión completa: alta, edición, partes, personas, documentos, revisión, exportación | Consulta rápida en movimiento, lectura de QR, avisos, contexto de sede |
+| Propósito | Según rol: Gestión opera convenios; Administración consulta/exporta, revisa auditorías y gestiona usuarios | Consulta rápida en movimiento, lectura de QR y contexto de sede; Autoridad firmante también puede aprobar y registrar firmas |
 | Navegación | Barra lateral persistente + búsqueda global (se apila en pantallas angostas) | Pestañas inferiores (5 tareas frecuentes) + pila para fichas |
 | Identificación | Contraseña | Contraseña + PIN local + biometría |
 | Offline | Lectura y escritura con cola y resolución de conflictos | Lectura desde la caché |

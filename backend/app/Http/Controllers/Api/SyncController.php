@@ -33,6 +33,7 @@ class SyncController extends Controller
 {
     public function pull(Request $r): JsonResponse
     {
+        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para sincronizar cambios.');
         $r->validate(['since' => ['nullable', 'date']]);
         $user = $r->user();
         $since = $r->date('since');
@@ -49,6 +50,7 @@ class SyncController extends Controller
 
     public function push(Request $r, AgreementCodeGenerator $codes): JsonResponse
     {
+        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para sincronizar cambios.');
         $payload = $r->validate([
             'operations' => ['required', 'array', 'max:100'],
             'operations.*.client_op_id' => ['required', 'string', 'max:64'],

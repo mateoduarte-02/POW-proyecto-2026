@@ -29,9 +29,9 @@ Todos usan la contraseña `Demo1234!`.
 
 | Correo | Rol |
 |---|---|
-| `admin@unlpam.example` | Administración (ve todo) |
+| `admin@unlpam.example` | Administración (consulta/exporta convenios y administra usuarios) |
 | `gestion.fi@unlpam.example` | Gestión, Facultad de Ingeniería |
-| `revision@unlpam.example` | Revisión |
+| `revision@unlpam.example` | Autoridad firmante |
 | `consulta.fa@unlpam.example` | Consulta, Facultad de Agronomía |
 
 ## Si algo falla

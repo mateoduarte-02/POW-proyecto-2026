@@ -14,7 +14,7 @@ class DocumentsExportQrTest extends ApiTestCase
     {
         $a = Agreement::where('code', 'CE-COL-2026-052')->first();
         $fake = UploadedFile::fake()->createWithContent('falso.pdf', 'no soy un pdf');
-        $this->as('admin@unlpam.example')->post("/api/agreements/{$a->id}/documents", ['file' => $fake, 'category' => 'anexo'], ['Accept' => 'application/json'])
+        $this->asGestionForUnit($a->unit_id)->post("/api/agreements/{$a->id}/documents", ['file' => $fake, 'category' => 'anexo'], ['Accept' => 'application/json'])
             ->assertStatus(422);
     }
 
@@ -22,7 +22,7 @@ class DocumentsExportQrTest extends ApiTestCase
     {
         $a = Agreement::where('code', 'CE-COL-2026-052')->first();
         $content = "%PDF-1.4\nversion2\n%%EOF";
-        $res = $this->as('admin@unlpam.example')->post("/api/agreements/{$a->id}/documents",
+        $res = $this->asGestionForUnit($a->unit_id)->post("/api/agreements/{$a->id}/documents",
             ['file' => UploadedFile::fake()->createWithContent('v2.pdf', $content), 'category' => 'principal'], ['Accept' => 'application/json'])
             ->assertCreated();
         $this->assertSame(2, $res->json('data.version'));
@@ -70,7 +70,7 @@ class DocumentsExportQrTest extends ApiTestCase
     public function test_sync_detecta_conflicto_de_version(): void
     {
         $a = Agreement::where('code', 'CE-COL-2026-052')->first();
-        $res = $this->as('admin@unlpam.example')->postJson('/api/sync/push', ['operations' => [
+        $res = $this->asGestionForUnit($a->unit_id)->postJson('/api/sync/push', ['operations' => [
             ['client_op_id' => 'op-1', 'action' => 'update', 'agreement_id' => $a->id, 'version' => $a->version, 'data' => ['title' => 'Editado sin conexión']],
             ['client_op_id' => 'op-2', 'action' => 'update', 'agreement_id' => $a->id, 'version' => $a->version, 'data' => ['title' => 'Otra edición vieja']],
         ]])->assertOk();

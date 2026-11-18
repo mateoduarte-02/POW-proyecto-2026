@@ -7,7 +7,7 @@ import { API_URL } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 
-const ROLE: Record<string, string> = { admin: 'Administración', gestion: 'Gestión', revision: 'Revisión', consulta: 'Consulta' };
+const ROLE: Record<string, string> = { admin: 'Administración', gestion: 'Gestión', revision: 'Autoridad firmante', consulta: 'Consulta' };
 
 export default function AjustesScreen() {
   const { user, bioAvailable, bioEnabled, setBioEnabled, lock, logout } = useSession();

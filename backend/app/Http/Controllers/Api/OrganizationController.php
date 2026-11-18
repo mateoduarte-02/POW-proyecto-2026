@@ -21,7 +21,7 @@ class OrganizationController extends Controller
 
     public function store(Request $r): JsonResponse
     {
-        abort_unless($r->user()->hasRole('admin', 'gestion'), 403);
+        abort_unless($r->user()->hasRole('gestion'), 403);
         $data = $this->validated($r);
         $org = Organization::create($data);
         Audit::log('organization.created', $org);
@@ -30,7 +30,7 @@ class OrganizationController extends Controller
 
     public function update(Request $r, Organization $party): JsonResponse
     {
-        abort_unless($r->user()->hasRole('admin', 'gestion'), 403);
+        abort_unless($r->user()->hasRole('gestion'), 403);
         $party->update($this->validated($r, $party->id));
         Audit::log('organization.updated', $party);
         return response()->json(['data' => $party]);

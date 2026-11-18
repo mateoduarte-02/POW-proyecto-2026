@@ -91,10 +91,32 @@ class AuthAndScopeTest extends ApiTestCase
 
     public function test_estadisticas_respetan_el_alcance(): void
     {
-        $global = $this->as('admin@unlpam.example')->getJson('/api/dashboard')->json('totals.all');
+        $this->as('admin@unlpam.example')->getJson('/api/dashboard')->assertForbidden();
         $unidad = $this->as('consulta.fa@unlpam.example')->getJson('/api/dashboard')->json('totals.all');
-        $this->assertGreaterThan($unidad, $global);
         $this->assertSame(Agreement::whereHas('unit', fn ($q) => $q->where('code', 'FA'))->count(), $unidad);
+    }
+
+    public function test_admin_conserva_consulta_y_exportacion_pero_no_ve_paneles_operativos(): void
+    {
+        $admin = $this->as('admin@unlpam.example');
+        $admin->getJson('/api/agreements')->assertOk();
+        $admin->get('/api/agreements/export')->assertOk();
+        $admin->getJson('/api/reviews')->assertForbidden();
+        $admin->getJson('/api/alerts')->assertForbidden();
+        $admin->getJson('/api/sync/pull')->assertForbidden();
+        $admin->postJson('/api/sync/push', ['operations' => []])->assertForbidden();
+    }
+
+    public function test_usuario_desactivado_se_conserva_en_base_pero_no_aparece_en_listado(): void
+    {
+        $admin = $this->as('admin@unlpam.example');
+        $inactive = User::where('email', 'consulta.fa@unlpam.example')->firstOrFail();
+
+        $admin->getJson('/api/users')->assertOk()->assertJsonFragment(['id' => $inactive->id]);
+        $admin->patchJson("/api/users/{$inactive->id}", ['active' => false])->assertOk();
+
+        $this->assertDatabaseHas('users', ['id' => $inactive->id, 'active' => false]);
+        $admin->getJson('/api/users')->assertOk()->assertJsonMissing(['id' => $inactive->id]);
     }
 
     public function test_dashboard_incluye_movimientos_y_pendientes_limitados_al_alcance(): void

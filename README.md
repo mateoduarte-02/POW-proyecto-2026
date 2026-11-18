@@ -97,7 +97,7 @@ El registro MFA se asocia al token push de esa instalación. Después de instala
 
 En **Avisos** hay tres botones para simular una cancelación, un convenio pendiente de firma y novedades. Cada botón programa una notificación local inmediata solo en el teléfono que lo pulsó; no modifica convenios ni espera un período de tiempo. Al tocarla se abre la sección relacionada, incluso si la app estaba cerrada. Los compañeros pueden probarlas desde sus propios teléfonos.
 
-El inicio muestra hasta 10 movimientos recientes y, para Administración y Gestión, hasta 10 convenios aprobados pendientes de firma. Las listas respetan el alcance de la cuenta.
+El inicio muestra hasta 10 movimientos recientes y, para Gestión, hasta 10 convenios aprobados pendientes de firma. Administración no accede al panel de Inicio; puede consultar/exportar el registro, revisar auditorías y administrar usuarios, pero no operar sobre convenios.
 
 ## Usuarios de prueba
 
@@ -107,16 +107,16 @@ Todos usan la contraseña `Demo1234!`.
 |---|---|---|
 | `admin@unlpam.example` | Administración | Global |
 | `gestion.fi@unlpam.example` | Gestión | Facultad de Ingeniería |
-| `revision@unlpam.example` | Revisión | Global |
+| `revision@unlpam.example` | Autoridad firmante | Global |
 | `consulta.fa@unlpam.example` | Consulta | Facultad de Agronomía |
 
 En la app, después de la contraseña se configura un PIN de 4 dígitos y, si el teléfono lo permite, la biometría.
 
 ## Recorrido sugerido para la demo
 
-1. **Web, como `gestion.fi@`:** crear un convenio con **+ Crear nueva institución…** (y su representante), agregar la parte UNLPam, una persona y el PDF principal, y enviarlo a revisión. Como `revision@`, aprobarlo. Como `gestion.fi@`, registrar la firma.
+1. **Web, como `gestion.fi@`:** crear un convenio con **+ Crear nueva institución…** (y su representante), agregar la parte UNLPam, una persona y el PDF principal, y enviarlo a revisión. Como `revision@` (Autoridad firmante), aprobarlo y registrar la firma.
 2. **Web, como `revision@`:** abrir *Revisión*. El convenio `CE-PAS-2026-044` aparece bloqueado por el verificador porque la pasante tiene 24 h semanales. Devolverlo con una observación.
-3. **Web, como `admin@`:** registrar la firma de `CM-COL-2026-018` (estado aprobado) y, en *Usuarios*, crear un usuario y asignarle rol y unidad.
+3. **Web, como `admin@`:** consultar y exportar el registro y, en *Usuarios*, crear un usuario y asignarle rol y unidad.
 4. **Concurrencia:** abrir el mismo borrador en dos pestañas y editar en ambas. La segunda recibe el aviso de conflicto.
 5. **Sin conexión:** cortar la red (DevTools → Offline) y editar un borrador. El cambio queda en *Sincronización* y se envía al reconectar.
 6. **App:** desbloquear con PIN, ver la sede detectada (o elegirla a mano) y escanear el QR de una ficha (botón *Código QR* en la web).

@@ -19,29 +19,29 @@ class AgreementPolicy
 
     public function create(User $u, ?int $unitId = null): bool
     {
-        return $u->hasRole('admin', 'gestion') && ($unitId === null || $u->coversUnit($unitId));
+        return $u->hasRole('gestion') && ($unitId === null || $u->coversUnit($unitId));
     }
 
     public function update(User $u, Agreement $a): bool
     {
-        return $u->hasRole('admin', 'gestion') && $u->coversUnit($a->unit_id) && $a->status->isEditable();
+        return $u->hasRole('gestion') && $u->coversUnit($a->unit_id) && $a->status->isEditable();
     }
 
     /** Partes, personas, vínculos y documentos. */
     public function manage(User $u, Agreement $a): bool
     {
-        return $u->hasRole('admin', 'gestion') && $u->coversUnit($a->unit_id)
+        return $u->hasRole('gestion') && $u->coversUnit($a->unit_id)
             && ! in_array($a->status, [AgreementStatus::Archivado, AgreementStatus::Rescindido], true);
     }
 
     public function review(User $u, Agreement $a): bool
     {
-        return $u->hasRole('admin', 'revision') && $u->coversUnit($a->unit_id);
+        return $u->hasRole('revision') && $u->coversUnit($a->unit_id);
     }
 
     public function respond(User $u, Agreement $a): bool
     {
-        return $u->hasRole('admin', 'gestion') && $u->coversUnit($a->unit_id);
+        return $u->hasRole('gestion') && $u->coversUnit($a->unit_id);
     }
 
     public function audit(User $u, Agreement $a): bool

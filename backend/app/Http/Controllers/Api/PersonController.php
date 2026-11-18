@@ -35,7 +35,7 @@ class PersonController extends Controller
 
     public function store(Request $r): JsonResponse
     {
-        abort_unless($r->user()->hasRole('admin', 'gestion'), 403);
+        abort_unless($r->user()->hasRole('gestion'), 403);
         $data = $r->validate([
             'full_name' => ['required', 'string', 'max:120'],
             'document_number' => ['nullable', 'digits_between:7,9', 'unique:people,document_number'],

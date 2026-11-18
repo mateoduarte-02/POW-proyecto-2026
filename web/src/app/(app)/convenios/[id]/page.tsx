@@ -58,13 +58,13 @@ export default function FichaPage() {
   useEffect(() => { load(); }, [load]);
 
   const inScope = !!a && (user?.scope === 'global' || user?.unit?.id === a.unit_id);
-  const isManager = inScope && (user?.role === 'admin' || user?.role === 'gestion');
+  const isManager = inScope && user?.role === 'gestion';
   const canEdit = isManager && a?.status === 'borrador';
   const canManage = isManager && !!a && !['rescindido', 'archivado'].includes(a.status);
 
   // Transiciones disponibles para el rol actual, según la matriz del servidor.
   const actions = useMemo<TransitionReq[]>(() => {
-    if (!a || !catalog || !user || !inScope) return [];
+    if (!a || !catalog || !user || user.role === 'admin' || !inScope) return [];
     const allowed = catalog.transitions[a.status] ?? {};
     const out: TransitionReq[] = [];
     (Object.keys(allowed) as Status[]).forEach((to) => {

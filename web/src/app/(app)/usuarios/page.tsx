@@ -94,8 +94,12 @@ export default function UsuariosPage() {
   const toggleActive = async (r: UserRow) => {
     if (r.id === user?.id) return;
     if (r.active && !confirm(`¿Desactivar a ${r.name}? Se cierran sus sesiones abiertas y no podrá ingresar.`)) return;
-    try { await api.patch(`/users/${r.id}`, { active: !r.active }); toast(r.active ? 'Usuario desactivado.' : 'Usuario reactivado.'); load(); }
-    catch (e) { toast(e instanceof ApiError ? e.message : 'No se pudo actualizar.', 'error'); }
+    try {
+      await api.patch(`/users/${r.id}`, { active: !r.active });
+      if (r.active) setRows((current) => current?.filter((item) => item.id !== r.id) ?? null);
+      toast(r.active ? 'Usuario desactivado.' : 'Usuario reactivado.');
+      load();
+    } catch (e) { toast(e instanceof ApiError ? e.message : 'No se pudo actualizar.', 'error'); }
   };
 
   return (

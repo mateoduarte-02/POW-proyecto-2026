@@ -27,7 +27,7 @@ class UserController extends Controller
                 ->get(['id', 'name', 'unit_id'])]);
         }
         $this->guard($r);
-        return response()->json(['data' => User::with('unit')->orderBy('name')->get()->map(fn ($u) => [
+        return response()->json(['data' => User::where('active', true)->with('unit')->orderBy('name')->get()->map(fn ($u) => [
             'id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role,
             'unit' => $u->unit?->name, 'unit_id' => $u->unit_id, 'active' => $u->active,
         ])]);

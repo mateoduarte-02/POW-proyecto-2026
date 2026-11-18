@@ -378,8 +378,8 @@ export function ObservationsTab({ a, reload }: Props) {
   const [list, setList] = useState<Observation[] | null>(null);
   const [draft, setDraft] = useState('');
   const [answer, setAnswer] = useState<Record<number, string>>({});
-  const isReviewer = can('admin', 'revision');
-  const isManager = can('admin', 'gestion') && (user?.scope === 'global' || user?.unit?.id === a.unit_id);
+  const isReviewer = can('revision');
+  const isManager = can('gestion') && (user?.scope === 'global' || user?.unit?.id === a.unit_id);
 
   const load = () => api.get<{ data: Observation[] }>(`/agreements/${a.id}/observations`).then((r) => setList(r.data)).catch(() => setList([]));
   // eslint-disable-next-line react-hooks/exhaustive-deps

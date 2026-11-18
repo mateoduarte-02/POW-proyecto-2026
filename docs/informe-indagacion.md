@@ -17,10 +17,10 @@ Las pasantías se rigen por la **Ley 26.427**. La institución educativa y la or
 
 | Actor | Tareas en el circuito | Rol en el sistema |
 |---|---|---|
-| Personal administrativo de una facultad o del Rectorado | Redacta el borrador, carga partes, personas y documentos, sigue el trámite y registra la firma | Gestión (alcance: su unidad) |
-| Asesoría legal / área revisora | Controla requisitos, deja observaciones, aprueba o devuelve | Revisión |
-| Secretarías y autoridades (decanato, Rectorado) | Consultan el estado, vencimientos y estadísticas | Consulta o Administración |
-| Administración del sistema | Gestiona usuarios, roles y unidades | Administración (global) |
+| Personal administrativo de una facultad o del Rectorado | Redacta el borrador, carga partes, personas y documentos y sigue el trámite | Gestión (alcance: su unidad) |
+| Asesoría legal / área revisora | Controla requisitos, deja observaciones, aprueba, devuelve o registra la firma | Autoridad firmante |
+| Secretarías y autoridades (decanato, Rectorado) | Consultan el estado, vencimientos y estadísticas | Consulta |
+| Administración del sistema | Consulta/exporta el registro, consulta auditorías y gestiona usuarios | Administración (global) |
 | Contraparte, pasantes y tutores | No usan el sistema. Son **datos** del convenio | — |
 
 Decidimos que los pasantes **no tengan cuenta**. Así se minimizan los datos personales expuestos y se evita un portal público, que el enunciado excluye.
