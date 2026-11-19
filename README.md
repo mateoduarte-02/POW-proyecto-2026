@@ -12,7 +12,7 @@ Está formado por tres partes que comparten una misma API REST:
 | `backend/` | PHP 8.2+ · Laravel 12 · Sanctum · MySQL 8 | API REST, reglas de negocio, seguridad, documentos, alertas |
 | `web/` | Next.js 15 · React 19 · TypeScript · IndexedDB | Plataforma web de gestión (escritorio, tableta y móvil) |
 | `mobile/` | React Native · Expo SDK 58 · Expo Router | App de consulta, lector QR, avisos, geolocalización por sede |
-| `docs/` | Markdown | Arquitectura, API, modelo de datos, permisos, pruebas |
+| `docs/` | Markdown · PDF · PNG | Arquitectura, API, modelo de datos, permisos, pruebas, diagrama de secuencia y manual de usuario |
 
 > **Datos ficticios.** La estructura institucional (unidades y ciudades de la UNLPam) es real.
 > Todas las personas, autoridades, organizaciones, convenios, CUIT y documentos son inventados.
@@ -129,7 +129,8 @@ En la app, después de la contraseña se configura un PIN de 4 dígitos y, si el
 - [Modelo de datos](docs/modelo-datos.md): diccionario de datos, relaciones y reglas.
 - [Permisos y estados](docs/permisos-y-estados.md): matriz de permisos y circuito del trámite.
 - [Pruebas y limitaciones](docs/pruebas.md)
-- [Manual breve de uso (web)](docs/manual-de-uso.md)
+- [Manual de usuario (PDF)](docs/Manual-de-usuario-Convenios-UNLPam.pdf): guía completa con capturas, para cada rol.
+- [Diagrama de secuencia del flujo principal](docs/diagramas/diagrama-secuencia-flujo-principal.png): armar el convenio, enviarlo a revisión, aprobarlo y registrar la firma.
 - [Informe de indagación](docs/informe-indagacion.md): referencias relevadas, necesidades y justificación.
 
 ## Entrega

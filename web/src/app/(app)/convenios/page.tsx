@@ -127,8 +127,15 @@ function Registro() {
           {hasFilters && <button className="btn quiet" onClick={() => router.replace('/convenios')}>Limpiar filtros</button>}
         </div>
         <div role="group" aria-label="Filtrar por estado" className="chips-row" style={{ padding: '12px 16px', display: 'flex', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--line)' }}>
+          {/* En el celular se usa este desplegable; en la compu, los botones */}
+          <div className="field solo-cel" style={{ width: '100%' }}>
+            <label className="label" htmlFor="festado">Estado</label>
+            <select className="input" id="festado" value={filters.status} onChange={(e) => setFilter({ status: e.target.value })}>
+              {statusChips.map((s) => <option key={s.value || 'all'} value={s.value}>{s.value ? s.label : 'Todos los estados'}</option>)}
+            </select>
+          </div>
           {statusChips.map((s) => (
-            <button key={s.value || 'all'} className="chip" aria-pressed={filters.status === s.value} onClick={() => setFilter({ status: s.value })}>{s.label}</button>
+            <button key={s.value || 'all'} className="chip solo-pc" aria-pressed={filters.status === s.value} onClick={() => setFilter({ status: s.value })}>{s.label}</button>
           ))}
         </div>
 
