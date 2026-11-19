@@ -26,6 +26,12 @@ estados, permisos, verificador de requisitos, relaciones entre instrumentos y c�
 Así los dos clientes se comportan igual. Los clientes solo validan para dar respuesta inmediata,
 y el servidor vuelve a validar todo.
 
+### Flujo principal (diagrama de secuencia)
+
+Recorrido completo de un convenio: se arma, se envía a revisión, la autoridad firmante lo aprueba y se registra la firma.
+
+![Diagrama de secuencia del flujo principal](diagramas/diagrama-secuencia-flujo-principal.png)
+
 ### Organización del backend (módulos)
 
 | Capa | Ubicación | Responsabilidad |

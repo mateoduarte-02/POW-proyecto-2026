@@ -61,13 +61,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }).catch(() => {});
   }, [online, toast, user?.role]);
 
-  // Link del menú lateral. Se marca como activo si estamos en esa sección.
-  const nav = (href: string, label: string, icon: string) => {
+  // Link del menú. Se marca como activo si estamos en esa sección.
+  // "corto" es el nombre que se ve en la barra de abajo del celular; "cuenta" es el numerito (cambios pendientes).
+  const nav = (href: string, label: string, icon: string, corto = label, cuenta = 0) => {
     let activo = path.startsWith(href);
     if (href === '/') activo = path === '/';
     return (
-      <Link className="nav" href={href} aria-current={activo ? 'page' : undefined}>
-        <Icon name={icon} />{label}
+      <Link className="nav" href={href} aria-current={activo ? 'page' : undefined} aria-label={cuenta > 0 ? `${label} (${cuenta})` : undefined}>
+        <Icon name={icon} />
+        <span className="largo">{label}</span>
+        <span className="corto">{corto}</span>
+        {cuenta > 0 && <span className="cuenta" aria-hidden="true">{cuenta > 9 ? '9+' : cuenta}</span>}
       </Link>
     );
   };
@@ -101,14 +105,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
 
         {can('gestion') && (
-          <Link className="btn primary" href="/convenios/nuevo"><Icon name="plus" />Nuevo convenio</Link>
+          <Link className="btn primary nuevo" href="/convenios/nuevo" aria-label="Nuevo convenio">
+            <Icon name="plus" /><span className="largo">Nuevo convenio</span><span className="corto">Nuevo</span>
+          </Link>
         )}
 
         <nav aria-label="Principal" className="side-nav">
           {user?.role !== 'admin' && nav('/', 'Inicio', 'home')}
           {nav('/convenios', 'Convenios', 'file')}
           {user?.role !== 'admin' && user?.role !== 'gestion' && nav('/revision', 'Revisión', 'review')}
-          {user?.role !== 'admin' && nav('/sincronizacion', pending > 0 ? `Sincronización (${pending})` : 'Sincronización', 'sync')}
+          {user?.role !== 'admin' && nav('/sincronizacion', 'Sincronización', 'sync', 'Sincronizar', pending)}
           {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
         </nav>
 

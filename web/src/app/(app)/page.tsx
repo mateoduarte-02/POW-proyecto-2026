@@ -82,7 +82,7 @@ export default function DashboardPage() {
 
       {d && (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', gap: 12 }}>
+          <div className="kpis">
             <div className="card kpi"><span className="sub">Convenios vigentes</span><span className="kpi-n">{d.totals.current}</span><span className="vsub">De {d.totals.signed} firmados</span></div>
             <div className="card kpi"><span className="sub">En revisión</span><span className="kpi-n">{d.totals.in_review}</span><span className="vsub">De {d.totals.all} en total</span></div>
             <div className="card kpi"><span className="sub">Vencen en {d.alert_window_days} días</span><span className="kpi-n">{d.totals.expiring}</span>

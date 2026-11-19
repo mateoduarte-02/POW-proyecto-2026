@@ -147,16 +147,16 @@ export default function UsuariosPage() {
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.id} className={r.active ? '' : 'off'}>
-                    <td>
+                    <td className="u-nombre">
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         <span style={{ fontWeight: 500 }}>{r.name}{r.id === user?.id && <span className="sub"> (vos)</span>}</span>
                         <span className="sub">{r.email}</span>
                       </div>
                     </td>
-                    <td><span className="tag">{ROLE_LABEL[r.role]}</span></td>
-                    <td>{r.unit ?? <span className="sub">Global</span>}</td>
-                    <td>{r.active ? <span className="badge b-firmado">Activo</span> : <span className="badge b-archivado">Inactivo</span>}</td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <td className="u-rol"><span className="tag">{ROLE_LABEL[r.role]}</span></td>
+                    <td className="u-alcance">{r.unit ?? <span className="sub">Global</span>}</td>
+                    <td className="u-estado">{r.active ? <span className="badge b-firmado">Activo</span> : <span className="badge b-archivado">Inactivo</span>}</td>
+                    <td className="u-acciones" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button className="btn quiet" onClick={() => openEdit(r)} aria-label={`Editar ${r.name}`}><Icon name="edit" />Editar</button>
                       {r.id !== user?.id && (
                         <button className={`btn quiet ${r.active ? 'danger' : ''}`} onClick={() => toggleActive(r)}>{r.active ? 'Desactivar' : 'Reactivar'}</button>
