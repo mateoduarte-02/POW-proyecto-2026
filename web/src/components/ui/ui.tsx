@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { badgeClass, validityText } from '@/lib/format';
-import type { Agreement, Status } from '@/lib/types';
+import { badgeClass, validityText } from '@/shared/format';
+import type { Agreement, Status } from '@/shared/types';
 import { Icon } from './Icon';
 
 export function StatusBadge({ status, label }: { status: Status; label: string }) {

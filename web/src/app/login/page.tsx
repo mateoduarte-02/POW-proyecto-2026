@@ -3,10 +3,10 @@
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { ApiError, OfflineError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { useTheme } from '@/lib/theme';
+import { Icon } from '@/components/ui/Icon';
+import { ApiError, OfflineError } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { useTheme } from '@/contexts/theme';
 
 const REASONS: Record<string, string> = {
   inactividad: 'Cerramos tu sesión tras 30 minutos de inactividad.',

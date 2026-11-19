@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Shell } from '@/components/Shell';
-import { Loading } from '@/components/ui';
-import { useAuth } from '@/lib/auth';
+import { Shell } from '@/components/layout/Shell';
+import { Loading } from '@/components/ui/ui';
+import { useAuth } from '@/contexts/auth';
 
 /** Todas las pantallas internas requieren sesión: no hay portal público. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {

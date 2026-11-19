@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { AuthProvider } from '@/lib/auth';
-import { ThemeProvider } from '@/lib/theme';
-import { ToastProvider } from '@/lib/toast';
+import { AuthProvider } from '@/contexts/auth';
+import { ThemeProvider } from '@/contexts/theme';
+import { ToastProvider } from '@/contexts/toast';
 import './globals.css';
 
 export const metadata: Metadata = {

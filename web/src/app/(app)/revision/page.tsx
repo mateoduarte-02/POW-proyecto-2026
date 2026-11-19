@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Empty, ErrorBox, Loading, PageHeader, StatusBadge } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { fmtDateTime } from '@/lib/format';
-import { useToast } from '@/lib/toast';
-import type { Agreement, Check, Observation } from '@/lib/types';
+import { Icon } from '@/components/ui/Icon';
+import { Empty, ErrorBox, Loading, PageHeader, StatusBadge } from '@/components/ui/ui';
+import { api, ApiError } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { fmtDateTime } from '@/shared/format';
+import { useToast } from '@/contexts/toast';
+import type { Agreement, Check, Observation } from '@/shared/types';
 
 /** Panel de revisión: ficha resumida, documentos, verificador, observaciones y decisión. */
 export default function RevisionPage() {

@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Empty, PageHeader } from '@/components/ui';
-import { OfflineError } from '@/lib/api';
-import { fmtDateTime } from '@/lib/format';
-import { getQueue, onQueueChange, reapplyOnServerVersion, removeOp, syncNow, type PendingOp } from '@/lib/offline';
-import { useToast } from '@/lib/toast';
+import { Icon } from '@/components/ui/Icon';
+import { Empty, PageHeader } from '@/components/ui/ui';
+import { OfflineError } from '@/services/api';
+import { fmtDateTime } from '@/shared/format';
+import { getQueue, onQueueChange, reapplyOnServerVersion, removeOp, syncNow, type PendingOp } from '@/services/offline';
+import { useToast } from '@/contexts/toast';
 
 const STATE: Record<PendingOp['state'], { label: string; cls: string }> = {
   pending: { label: 'Pendiente de envío', cls: 'tag' },

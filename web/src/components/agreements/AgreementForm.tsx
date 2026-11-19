@@ -1,8 +1,8 @@
 'use client';
 
-import { useAuth } from '@/lib/auth';
-import type { AgreementTypeValue } from '@/lib/types';
-import { Field } from './ui';
+import { useAuth } from '@/contexts/auth';
+import type { AgreementTypeValue } from '@/shared/types';
+import { Field } from '@/components/ui/ui';
 
 export interface AgreementDraft {
   title: string; unit_id: string; is_internal: boolean;

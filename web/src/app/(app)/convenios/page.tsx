@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Empty, ErrorBox, Loading, PageHeader, StatusBadge, ValidityLine } from '@/components/ui';
-import { api, downloadFile, OfflineError, qs } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { cacheAgreements, cachedAgreements } from '@/lib/offline';
-import { useToast } from '@/lib/toast';
-import type { Agreement, Paginated } from '@/lib/types';
+import { Icon } from '@/components/ui/Icon';
+import { Empty, ErrorBox, Loading, PageHeader, StatusBadge, ValidityLine } from '@/components/ui/ui';
+import { api, downloadFile, OfflineError, qs } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { cacheAgreements, cachedAgreements } from '@/services/offline';
+import { useToast } from '@/contexts/toast';
+import type { Agreement, Paginated } from '@/shared/types';
 
 const FILTER_KEYS = ['q', 'type', 'status', 'unit_id', 'signed_from', 'signed_to', 'ends_to', 'expiring_days', 'page'] as const;
 

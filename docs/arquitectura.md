@@ -71,7 +71,7 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 
 ## 4. Trabajo sin conexión y sincronización
 
-**Web (IndexedDB, `web/src/lib/offline.ts`):**
+**Web (IndexedDB, `web/src/services/offline.ts`):**
 
 1. Cada lista o ficha consultada se guarda en el almacén `agreements`.
    Sin conexión, el registro y las fichas se leen desde ahí, con el mismo filtrado básico.

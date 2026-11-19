@@ -4,13 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { ROLE_LABEL } from '@/lib/format';
-import { getQueue, onQueueChange, syncNow } from '@/lib/offline';
-import { useTheme } from '@/lib/theme';
-import { useToast } from '@/lib/toast';
-import { Icon } from './Icon';
+import { api } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { ROLE_LABEL } from '@/shared/format';
+import { getQueue, onQueueChange, syncNow } from '@/services/offline';
+import { useTheme } from '@/contexts/theme';
+import { useToast } from '@/contexts/toast';
+import { Icon } from '@/components/ui/Icon';
 
 function useOnline() {
   const [online, setOnline] = useState(true);

@@ -2,9 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, getToken, setToken, setUnauthorizedHandler } from './api';
-import { clearLocalData } from './offline';
-import type { Catalog, Role, Unit, User } from './types';
+import { api, getToken, setToken, setUnauthorizedHandler } from '@/services/api';
+import { clearLocalData } from '@/services/offline';
+import type { Catalog, Role, Unit, User } from '@/shared/types';
 
 interface AuthState {
   user: User | null;

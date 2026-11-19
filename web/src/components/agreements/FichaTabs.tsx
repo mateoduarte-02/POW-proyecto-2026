@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { api, ApiError, downloadFile } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { CATEGORY_LABEL, fmtBytes, fmtDate, fmtDateTime, PERSON_ROLE_LABEL, RELATION_LABEL } from '@/lib/format';
-import { useToast } from '@/lib/toast';
-import type { Agreement, Check, Observation, Organization, Paginated, Representative } from '@/lib/types';
-import { Icon } from './Icon';
-import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from './PartyForms';
-import { Dialog, Empty, Field, StatusBadge } from './ui';
+import { api, ApiError, downloadFile } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { CATEGORY_LABEL, fmtBytes, fmtDate, fmtDateTime, PERSON_ROLE_LABEL, RELATION_LABEL } from '@/shared/format';
+import { useToast } from '@/contexts/toast';
+import type { Agreement, Check, Observation, Organization, Paginated, Representative } from '@/shared/types';
+import { Icon } from '@/components/ui/Icon';
+import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from '@/components/parties/PartyForms';
+import { Dialog, Empty, Field, StatusBadge } from '@/components/ui/ui';
 
 type Props = { a: Agreement; canManage: boolean; reload: () => void };
 

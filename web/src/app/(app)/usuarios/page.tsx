@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Dialog, Empty, ErrorBox, Field, Loading, PageHeader } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { ROLE_HELP, ROLE_LABEL } from '@/lib/format';
-import { useToast } from '@/lib/toast';
-import type { Role } from '@/lib/types';
+import { Icon } from '@/components/ui/Icon';
+import { Dialog, Empty, ErrorBox, Field, Loading, PageHeader } from '@/components/ui/ui';
+import { api, ApiError } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { ROLE_HELP, ROLE_LABEL } from '@/shared/format';
+import { useToast } from '@/contexts/toast';
+import type { Role } from '@/shared/types';
 
 interface UserRow { id: number; name: string; email: string; role: Role; unit: string | null; unit_id: number | null; active: boolean }
 interface Draft { name: string; email: string; password: string; role: Role; unit_id: string; active: boolean }

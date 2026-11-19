@@ -1,9 +1,9 @@
 'use client';
 
-import { api } from '@/lib/api';
-import { ORG_KIND_LABEL } from '@/lib/format';
-import type { Organization, Representative } from '@/lib/types';
-import { Field } from './ui';
+import { api } from '@/services/api';
+import { ORG_KIND_LABEL } from '@/shared/format';
+import type { Organization, Representative } from '@/shared/types';
+import { Field } from '@/components/ui/ui';
 
 /**
  * Campos para dar de alta una institución contraparte o un representante sin salir

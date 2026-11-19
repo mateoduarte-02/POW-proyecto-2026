@@ -3,16 +3,16 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { AgreementFields, emptyDraft, toPayload, validateDraft, type AgreementDraft } from '@/components/AgreementForm';
-import { Icon } from '@/components/Icon';
-import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from '@/components/PartyForms';
-import { Field, PageHeader } from '@/components/ui';
-import { api, ApiError, OfflineError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import { enqueue } from '@/lib/offline';
-import { useToast } from '@/lib/toast';
-import { fmtDate } from '@/lib/format';
-import type { Agreement, AgreementTypeValue, Organization, Paginated, Representative } from '@/lib/types';
+import { AgreementFields, emptyDraft, toPayload, validateDraft, type AgreementDraft } from '@/components/agreements/AgreementForm';
+import { Icon } from '@/components/ui/Icon';
+import { createOrg, createRep, emptyOrg, emptyRep, OrgFields, RepFields, validateOrg, validateRep } from '@/components/parties/PartyForms';
+import { Field, PageHeader } from '@/components/ui/ui';
+import { api, ApiError, OfflineError } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import { enqueue } from '@/services/offline';
+import { useToast } from '@/contexts/toast';
+import { fmtDate } from '@/shared/format';
+import type { Agreement, AgreementTypeValue, Organization, Paginated, Representative } from '@/shared/types';
 
 const COMPAT: Partial<Record<AgreementTypeValue, { relation: string; label: string; types: AgreementTypeValue[] }>> = {
   especifico_colaboracion: { relation: 'enmarca', label: 'Convenio marco vinculado', types: ['marco_colaboracion'] },

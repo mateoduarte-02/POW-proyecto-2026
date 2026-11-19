@@ -2,10 +2,10 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorBox, Loading, PageHeader, ValidityLine } from '@/components/ui';
-import { api, OfflineError } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
-import type { Agreement } from '@/lib/types';
+import { ErrorBox, Loading, PageHeader, ValidityLine } from '@/components/ui/ui';
+import { api, OfflineError } from '@/services/api';
+import { useAuth } from '@/contexts/auth';
+import type { Agreement } from '@/shared/types';
 
 interface Dashboard {
   totals: { all: number; signed: number; current: number; in_review: number; expiring: number; expired: number; unique_people: number };

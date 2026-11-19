@@ -13,7 +13,7 @@
  */
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { api } from './api';
-import type { Agreement } from './types';
+import type { Agreement } from '@/shared/types';
 
 export interface PendingOp {
   client_op_id: string;

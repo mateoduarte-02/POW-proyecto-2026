@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Icon } from '@/components/Icon';
-import { Empty, ErrorBox, Loading, PageHeader } from '@/components/ui';
-import { api } from '@/lib/api';
-import { fmtDateTime } from '@/lib/format';
-import type { AlertItem } from '@/lib/types';
+import { Icon } from '@/components/ui/Icon';
+import { Empty, ErrorBox, Loading, PageHeader } from '@/components/ui/ui';
+import { api } from '@/services/api';
+import { fmtDateTime } from '@/shared/format';
+import type { AlertItem } from '@/shared/types';
 
 const KIND: Record<string, { icon: string; tone: string; label: string }> = {
   vencido: { icon: 'clock', tone: 'danger', label: 'Vencido' },
