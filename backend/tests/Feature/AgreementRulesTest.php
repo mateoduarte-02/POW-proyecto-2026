@@ -36,6 +36,34 @@ class AgreementRulesTest extends ApiTestCase
         $this->assertSame($a['resolution_number'] + 1, $b['resolution_number']);
     }
 
+    public function test_preaviso_no_supera_la_duracion_del_convenio(): void
+    {
+        $gestion = $this->as('gestion.fi@unlpam.example');
+        $data = [
+            'title' => 'Convenio con preaviso limitado',
+            'type' => 'marco_colaboracion',
+            'unit_id' => $this->fi(),
+            'starts_at' => '2026-11-20',
+            'ends_at' => '2026-11-30',
+            'notice_days' => 11,
+        ];
+
+        $gestion->postJson('/api/agreements', $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('notice_days');
+
+        $data['notice_days'] = 10;
+        $created = $gestion->postJson('/api/agreements', $data)
+            ->assertCreated()
+            ->json('data');
+        $agreement = Agreement::findOrFail($created['id']);
+
+        $gestion->putJson("/api/agreements/{$created['id']}", [
+            'version' => $agreement->version,
+            'notice_days' => 11,
+        ])->assertUnprocessable()->assertJsonValidationErrors('notice_days');
+    }
+
     public function test_marco_legal_solo_acepta_las_opciones_de_la_lista(): void
     {
         $this->as('gestion.fi@unlpam.example')->postJson('/api/agreements', [

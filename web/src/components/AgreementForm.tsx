@@ -20,12 +20,22 @@ export function hoy(): string {
   return f.toISOString().slice(0, 10);
 }
 
-/** Preaviso sugerido: la mitad de los días que dura el convenio + 5 (máximo 730). */
+function diasEntre(inicio: string, fin: string): number | null {
+  if (!inicio || !fin) return null;
+  const dias = Math.round((new Date(fin).getTime() - new Date(inicio).getTime()) / 86400000);
+  return Number.isFinite(dias) ? dias : null;
+}
+
+function maxPreaviso(inicio: string, fin: string): number {
+  const dias = diasEntre(inicio, fin);
+  return dias === null || dias < 0 ? 730 : Math.min(730, dias);
+}
+
+/** Preaviso sugerido: la mitad de los días que dura el convenio + 5, sin superar su duración. */
 export function preavisoSugerido(inicio: string, fin: string): string {
-  if (!inicio || !fin) return '';
-  const dias = Math.round((new Date(fin).getTime() - new Date(inicio).getTime()) / 86400000); // ms -> días
-  if (dias < 0) return '';
-  return String(Math.min(730, Math.round(dias / 2) + 5));
+  const dias = diasEntre(inicio, fin);
+  if (dias === null || dias < 0) return '';
+  return String(Math.min(730, dias, Math.round(dias / 2) + 5));
 }
 
 export const emptyDraft = (unitId = ''): AgreementDraft => ({
@@ -50,7 +60,9 @@ export function validateDraft(d: AgreementDraft): Record<string, string> {
   if (d.title.trim().length < 5) e.title = 'Ingresá un título de al menos 5 caracteres.';
   if (!d.unit_id) e.unit_id = 'Elegí la unidad responsable.';
   if (d.starts_at && d.ends_at && d.ends_at < d.starts_at) e.ends_at = 'El vencimiento no puede ser anterior al inicio.';
-  if (d.notice_days && (Number(d.notice_days) < 0 || Number(d.notice_days) > 730)) e.notice_days = 'Entre 0 y 730 días.';
+  if (d.notice_days && (Number(d.notice_days) < 0 || Number(d.notice_days) > maxPreaviso(d.starts_at, d.ends_at))) {
+    e.notice_days = 'El preaviso no puede superar los días entre inicio y vencimiento (hasta 730).';
+  }
   return e;
 }
 
@@ -121,8 +133,8 @@ export function AgreementFields({ d, set, errors, resolucion }: {
         <Field id="ends_at" label="Vencimiento" error={errors.ends_at} help="Vacío = sin vencimiento registrado.">
           <input className="input" id="ends_at" type="date" value={d.ends_at} onChange={(e) => cambiarFecha('ends_at', e.target.value)} {...inv('ends_at')} />
         </Field>
-        <Field id="notice_days" label="Preaviso (días)" error={errors.notice_days} help="Se calcula solo: la mitad de la duración + 5 días.">
-          <input className="input" id="notice_days" type="number" min={0} max={730} value={d.notice_days} onChange={(e) => set({ notice_days: e.target.value })} {...inv('notice_days')} />
+        <Field id="notice_days" label="Preaviso (días)" error={errors.notice_days} help="Sugerido: la mitad de la duración + 5 días, sin superar la duración total.">
+          <input className="input" id="notice_days" type="number" min={0} max={maxPreaviso(d.starts_at, d.ends_at)} value={d.notice_days} onChange={(e) => set({ notice_days: e.target.value })} {...inv('notice_days')} />
         </Field>
       </fieldset>
     </>

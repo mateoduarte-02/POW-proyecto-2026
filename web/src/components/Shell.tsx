@@ -108,7 +108,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {user?.role !== 'admin' && nav('/', 'Inicio', 'home')}
           {nav('/convenios', 'Convenios', 'file')}
           {user?.role !== 'admin' && user?.role !== 'gestion' && nav('/revision', 'Revisión', 'review')}
-          {user?.role !== 'admin' && nav('/alertas', 'Alertas', 'bell')}
           {user?.role !== 'admin' && nav('/sincronizacion', pending > 0 ? `Sincronización (${pending})` : 'Sincronización', 'sync')}
           {user?.role === 'admin' && user.scope === 'global' && nav('/usuarios', 'Usuarios', 'users')}
         </nav>
