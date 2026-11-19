@@ -106,6 +106,9 @@ class SyncController extends Controller
                 if (! AgreementController::datesAreCoherent($a, $changes)) {
                     $results[] = ['client_op_id' => $id, 'status' => 'rejected', 'errors' => ['ends_at' => ['El vencimiento no puede ser anterior al inicio.']]]; continue;
                 }
+                if (! AgreementRules::noticeDaysWithinAgreement($a, $changes)) {
+                    $results[] = ['client_op_id' => $id, 'status' => 'rejected', 'errors' => ['notice_days' => ['El preaviso no puede superar los días entre inicio y vencimiento.']]]; continue;
+                }
                 $n = Agreement::whereKey($a->id)->where('version', $a->version)
                     ->update($changes + ['version' => DB::raw('version + 1'), 'updated_by' => $user->id, 'updated_at' => now()]);
                 if ($n === 0) {

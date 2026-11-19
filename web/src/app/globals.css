@@ -80,6 +80,7 @@ h3 { font-size: 14px; font-weight: 600; }
 .req { color: var(--danger); }
 .input { height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; width: 100%; }
 .input:hover { border-color: var(--ink-3); }
+.input:disabled { background: var(--surface-2); color: var(--ink-3); border-color: var(--line); cursor: not-allowed; opacity: 1; }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 textarea.input { height: auto; padding: 8px 10px; resize: vertical; line-height: 1.5; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

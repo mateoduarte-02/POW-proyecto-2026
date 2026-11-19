@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\AgreementStatus;
 use App\Enums\AgreementType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AgreementRules;
 use App\Http\Requests\StoreAgreementRequest;
 use App\Http\Requests\UpdateAgreementRequest;
 use App\Http\Resources\AgreementResource;
@@ -118,6 +119,9 @@ class AgreementController extends Controller
         $changes = collect($data)->only(Agreement::EDITABLE)->all();
         if (! self::datesAreCoherent($agreement, $changes)) {
             return response()->json(['message' => 'El vencimiento no puede ser anterior al inicio.', 'errors' => ['ends_at' => ['El vencimiento no puede ser anterior al inicio.']]], 422);
+        }
+        if (! AgreementRules::noticeDaysWithinAgreement($agreement, $changes)) {
+            return response()->json(['message' => 'El preaviso no puede superar los días entre inicio y vencimiento.', 'errors' => ['notice_days' => ['El preaviso no puede superar los días entre inicio y vencimiento.']]], 422);
         }
 
         $updated = Agreement::whereKey($agreement->id)
