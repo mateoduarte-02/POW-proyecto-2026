@@ -31,14 +31,24 @@ if errorlevel 1 (
     pause & exit /b 1
 )
 
+echo Detectando la direccion de red de esta PC...
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "$route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' | Sort-Object RouteMetric, InterfaceMetric | Select-Object -First 1; Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress"`) do set "LAN_IP=%%I"
+if not defined LAN_IP (
+    echo No se pudo detectar la IP de red de esta PC.
+    pause & exit /b 1
+)
+set "EXPO_PUBLIC_API_URL=http://%LAN_IP%:8000/api"
+
 echo [2/2] Iniciando servidores...
 
-start "Convenios - Backend" /D "%~dp0backend" %ComSpec% /K ""%PHP%" artisan serve"
+start "Convenios - Backend" /D "%~dp0backend" %ComSpec% /K ""%PHP%" artisan serve --host=0.0.0.0"
 start "Convenios - Web"     /D "%~dp0web"     %ComSpec% /K "npm run dev"
 start "Convenios - Mobile"  /D "%~dp0mobile"  %ComSpec% /K "npm start"
 
 echo.
 echo Servidores iniciados en ventanas separadas.
+echo API movil: %EXPO_PUBLIC_API_URL%
+echo El telefono y esta PC deben estar en la misma red Wi-Fi.
 echo Cierra cada ventana para detener el servidor correspondiente.
 pause
 exit /b 0
