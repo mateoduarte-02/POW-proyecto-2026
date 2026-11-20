@@ -6,7 +6,7 @@
 
 | Archivo | Qué verifica |
 |---|---|
-| `AuthAndScopeTest` | Login con verificación MFA por correo antes de emitir token; el token push se registra solo tras verificar el correo y el código llega por push en inicios posteriores; credenciales inválidas; todas las rutas exigen sesión; un usuario de unidad solo ve su unidad; ficha ajena → 403; paneles restringidos para admin; exportación admin permitida; las estadísticas respetan el alcance; el rol consulta no puede crear |
+| `AuthAndScopeTest` | Alta inicial por código de correo; varias cuentas con factores independientes en el mismo teléfono; selección de Push/PIN/biometría para dispositivos vinculados; códigos push solo al dispositivo confiable; PIN y firma P-256 biométrica verificados por backend; credenciales inválidas; todas las rutas exigen sesión; alcance por unidad, permisos y exportación |
 | `AgreementRulesTest` | Código único y estado borrador al crear; edición con versión vieja → 409 sin sobrescribir; administración no puede crear, editar, gestionar partes, aprobar, devolver ni firmar; no se envía a revisión con una sola parte; Autoridad firmante (código `revision`) aprueba y registra la firma en el circuito completo; Gestión no puede registrar firmas; el verificador bloquea más de 20 h; una observación pendiente bloquea la aprobación; marco incompatible rechazado; la adenda no modifica el original |
 | `DocumentsExportQrTest` | Rechazo de archivos que no son PDF; versionado y SHA-256; descarga con permiso y auditada; neutralización de fórmulas en CSV; la exportación solo incluye lo autorizado; QR opaco que respeta permisos; conflicto de versión en la sincronización; el escaneo de alertas no duplica |
 
@@ -14,7 +14,7 @@
 
 - Web: `npm run build` (compila, revisa tipos y lint) y `npx tsc --noEmit`.
 - App: `npx tsc --noEmit` y `npx expo export --platform android` (genera el bundle completo).
-- Notificaciones locales: se prueban en Expo Go o en un build nativo. Push MFA con la app cerrada en Android: requiere FCM v1 configurado en EAS, un development build instalado y que el teléfono haya completado antes una verificación MFA por correo; Expo Go no admite push remoto desde SDK 53.
+- Notificaciones locales: se prueban en Expo Go o en un build nativo. Push de verificación con la app cerrada en Android: requiere FCM v1 configurado en EAS, un development build instalado y que el teléfono se haya vinculado mediante el código inicial por correo; Expo Go no admite push remoto desde SDK 53.
 - Para roles con permiso, en **Avisos** los botones de simulación generan notificaciones locales inmediatas solo en el dispositivo actual. Probá las tres con la app abierta y luego cerrada; al tocarlas deben volver a abrirla y navegar a Convenios, Inicio o Avisos. Administración no tiene acceso a Avisos ni recibe estas notificaciones.
 
 ## Ensayo del flujo completo en la web (13/11/2026)

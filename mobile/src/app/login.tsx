@@ -64,7 +64,7 @@ export default function LoginScreen() {
           <TextInput accessibilityLabelledBy="lbl-pass" accessibilityLabel="Contraseña" value={password} onChangeText={setPassword} secureTextEntry textContentType="password" autoComplete="password" onSubmitEditing={submit} returnKeyType="go" style={input} />
         </View>
         <Button label={busy ? 'Ingresando…' : 'Ingresar'} onPress={submit} loading={busy} />
-        <AppText variant="sub" style={{ marginTop: 'auto' }}>Después de tu contraseña vas a verificar un código enviado por correo. Luego podrás configurar un PIN y, si tu teléfono lo permite, el desbloqueo biométrico.</AppText>
+        <AppText variant="sub" style={{ marginTop: 'auto' }}>Después de tu contraseña vas a poder elegir Push, PIN o biometría. Al ingresar por primera vez desde un teléfono, se pide un código por correo para vincularlo.</AppText>
       </ScrollView>
     </KeyboardAvoidingView>
   );

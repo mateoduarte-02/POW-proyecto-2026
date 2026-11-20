@@ -49,7 +49,7 @@ export default function MfaScreen() {
       <View style={{ flex: 1, padding: 24, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24, gap: 20 }}>
         <View style={{ gap: 8 }}>
           <AppText variant="display" accessibilityRole="header">Verificá tu identidad</AppText>
-          <AppText variant="body">Ingresá el código enviado a {mfaEmail ?? 'tu correo'}. Si este teléfono ya está verificado, también lo recibirás por notificación. Vence en 5 minutos.</AppText>
+          <AppText variant="body">Ingresá el código enviado a {mfaEmail ?? 'tu correo'}. Es necesario para vincular este teléfono la primera vez o al cambiar de dispositivo. Después vas a poder elegir Push, PIN o biometría en cada ingreso. Vence en 5 minutos.</AppText>
         </View>
         {mfaPushStatus !== 'sent' && (
           <Banner
@@ -71,7 +71,7 @@ export default function MfaScreen() {
           style={input}
         />
         <Button label="Verificar" onPress={submit} loading={busy} />
-        <AppText variant="sub">Este teléfono se registra cuando verificás el código del correo y tiene permisos de notificaciones. En próximos ingresos, los códigos MFA también llegarán por push.</AppText>
+        <AppText variant="sub">Al verificar este código se vincula el teléfono de forma segura. Si habilitaste notificaciones, podrás elegir el código push en los próximos ingresos.</AppText>
         <Button label="Cancelar e ingresar otra vez" variant="quiet" onPress={cancelMfa} />
       </View>
     </KeyboardAvoidingView>

@@ -13,7 +13,13 @@ export interface Agreement {
   legal_framework?: string | null; resolution_label?: string | null; resolution_year?: number | null; file_reference?: string | null;
   signed_at_time?: string | null; signed_latitude?: number | null; signed_longitude?: number | null; signature_data?: SignatureData | null;
   parties?: { id: number; role: string; name: string; representative: { full_name: string; position: string } | null }[];
-  documents?: { id: number; category: string; version: number; original_name: string; size_bytes: number; sha256: string }[];
+  documents?: {
+    id: number; category: string; version: number; original_name: string; size_bytes: number; sha256: string;
+    verification_mark?: {
+      generated_by: string; source: 'mobile' | 'web'; source_label: string; uploaded_by: string | null;
+      uploaded_by_email: string | null; agreement_code: string | null; uploaded_at: string | null; sha256: string;
+    };
+  }[];
   antecedents?: AgreementLink[]; derived?: AgreementLink[];
 }
 

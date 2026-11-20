@@ -13,16 +13,18 @@ function Gate() {
   const { c, dark } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
-  useAlertPolling(phase === 'unlocked' && user?.role !== 'admin');
+  useAlertPolling(phase === 'unlocked');
 
   useEffect(() => {
     if (phase === 'loading') return;
-    const target = { signedOut: 'login', mfa: 'mfa', needsPin: 'pin-setup', locked: 'unlock', unlocked: null }[phase];
+    const target = { signedOut: 'login', mfa: 'mfa', chooseMethod: 'verify', needsPin: 'pin-setup', locked: 'unlock', unlocked: null }[phase];
     if (target && pathname !== `/${target}`) router.replace(`/${target}` as never);
-    else if (!target && user?.role === 'admin' && (pathname === '/' || pathname === '/index' || pathname === '/avisos' || pathname === '/(tabs)' || pathname === '/(tabs)/index')) {
-      router.replace('/(tabs)/convenios' as never);
+    else if (phase === 'unlocked' && (
+      ['/login', '/mfa', '/verify', '/pin-setup', '/unlock', '/'].includes(pathname) ||
+      (user?.role === 'admin' && ['/index', '/avisos', '/(tabs)', '/(tabs)/index'].includes(pathname))
+    )) {
+      router.replace(user?.role === 'admin' ? '/(tabs)/convenios' as never : '/(tabs)' as never);
     }
-    else if (!target && (pathname === '/login' || pathname === '/pin-setup' || pathname === '/unlock' || pathname === '/')) router.replace('/(tabs)' as never);
   }, [phase, user?.role, pathname, router]);
 
   if (phase === 'loading') {
@@ -35,11 +37,15 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="login" options={{ gestureEnabled: false }} />
         <Stack.Screen name="mfa" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="verify" options={{ gestureEnabled: false }} />
         <Stack.Screen name="pin-setup" options={{ gestureEnabled: false }} />
         <Stack.Screen name="unlock" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="convenio/[id]" />
+        <Stack.Screen name="convenio/nuevo" />
+        <Stack.Screen name="ayuda" />
         <Stack.Screen name="firmas" />
         <Stack.Screen name="ajustes" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="avisos-modal" />
       </Stack>
     </>
   );

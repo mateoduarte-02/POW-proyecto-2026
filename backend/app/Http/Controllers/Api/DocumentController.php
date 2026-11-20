@@ -28,7 +28,7 @@ class DocumentController extends Controller
     public function index(Agreement $agreement)
     {
         Gate::authorize('view', $agreement);
-        return DocumentResource::collection($agreement->documents()->with('uploader')->orderByDesc('id')->get());
+        return DocumentResource::collection($agreement->documents()->with(['uploader', 'agreement'])->orderByDesc('id')->get());
     }
 
     public function store(UploadDocumentRequest $request, Agreement $agreement): JsonResponse
@@ -44,6 +44,9 @@ class DocumentController extends Controller
         }
 
         $category = $request->input('category');
+        $originalName = $request->attributes->get('upload_source') === 'mobile'
+            ? $request->input('original_name', $file->getClientOriginalName())
+            : $file->getClientOriginalName();
         $sha = hash_file('sha256', $file->getRealPath());
         $disk = config('convenios.documents.disk');
         $path = $file->storeAs("agreements/{$agreement->id}", Str::uuid() . '.pdf', $disk);
@@ -52,16 +55,29 @@ class DocumentController extends Controller
             'agreement_id' => $agreement->id,
             'category' => $category,
             'version' => (int) $agreement->documents()->where('category', $category)->max('version') + 1,
-            'original_name' => Str::limit(basename($file->getClientOriginalName()), 190, ''),
+            'original_name' => Str::limit(basename(str_replace('\\', '/', $originalName)), 190, ''),
             'stored_path' => $path,
             'mime' => 'application/pdf',
             'size_bytes' => $file->getSize(),
             'sha256' => $sha,
             'uploaded_by' => $request->user()->id,
+            'upload_source' => $request->attributes->get('upload_source', 'web'),
         ]);
 
-        Audit::log('document.uploaded', $doc, ['agreement_id' => $agreement->id, 'category' => $category, 'sha256' => $sha]);
-        return (new DocumentResource($doc->load('uploader')))->response()->setStatusCode(201);
+        Audit::log('document.uploaded', $doc, [
+            'agreement_id' => $agreement->id,
+            'category' => $category,
+            'sha256' => $sha,
+            'upload_source' => $doc->upload_source,
+        ]);
+        return (new DocumentResource($doc->load(['uploader', 'agreement'])))->response()->setStatusCode(201);
+    }
+
+    public function storeFromMobile(UploadDocumentRequest $request, Agreement $agreement): JsonResponse
+    {
+        $request->validate(['original_name' => ['nullable', 'string', 'max:255']]);
+        $request->attributes->set('upload_source', 'mobile');
+        return $this->store($request, $agreement);
     }
 
     public function download(Document $document): StreamedResponse

@@ -16,7 +16,6 @@ class AlertController extends Controller
 {
     public function index(Request $r)
     {
-        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para ver las alertas.');
         $user = $r->user();
         $q = Alert::with('agreement')->where('user_id', $user->id)
             // Solo avisos de convenios que el usuario todavía puede ver
@@ -32,7 +31,6 @@ class AlertController extends Controller
 
     public function read(Request $r, Alert $alert): JsonResponse
     {
-        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para gestionar alertas.');
         abort_unless($alert->user_id === $r->user()->id, 404);
         $alert->update(['read_at' => now()]);
         return response()->json(['ok' => true]);
@@ -40,7 +38,6 @@ class AlertController extends Controller
 
     public function readAll(Request $r): JsonResponse
     {
-        abort_unless(! $r->user()->hasRole('admin'), 403, 'Administración no tiene permiso para gestionar alertas.');
         Alert::where('user_id', $r->user()->id)->whereNull('read_at')->update(['read_at' => now()]);
         return response()->json(['ok' => true]);
     }

@@ -21,17 +21,21 @@ use Illuminate\Support\Facades\Route;
 | API REST — Sistema de Gestión de Convenios UNLPam
 | Todas las rutas, salvo el login, requieren token Bearer (Sanctum).
 | La autorización por rol y unidad se valida en cada controlador (policies).
-| Rutas públicas: login web, inicio móvil y verificación MFA.
+| Rutas públicas: login web/móvil y desafíos de verificación móvil.
 */
 
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/auth/mobile/login', [AuthController::class, 'mobileLogin'])->middleware('throttle:login');
 Route::post('/auth/mfa/verify', [AuthController::class, 'verifyMfa'])->middleware('throttle:10,1');
+Route::post('/auth/mobile/login/push', [AuthController::class, 'sendDeviceLoginPush'])->middleware('throttle:10,1');
+Route::post('/auth/mobile/login/verify', [AuthController::class, 'verifyDeviceLogin'])->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Sesión
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::put('/auth/devices/credentials', [AuthController::class, 'updateDeviceCredentials']);
+    Route::post('/auth/devices/credentials/reset', [AuthController::class, 'resetDeviceCredentials']);
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::post('/profile/photo', [ProfileController::class, 'updatePhoto']);
     Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
@@ -65,6 +69,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::put('/agreements/{agreement}', [AgreementController::class, 'update'])->name('agreements.update');
     Route::post('/agreements/{agreement}/transition', [AgreementController::class, 'transition'])->name('agreements.transition');
     Route::get('/agreements/{agreement}/compliance', [AgreementController::class, 'compliance']);
+    Route::post('/agreements/{agreement}/compliance-resolutions', [AgreementController::class, 'resolveCompliance']);
     Route::get('/agreements/{agreement}/audit', [AgreementController::class, 'audit']);
     Route::get('/agreements/{agreement}/qr', [AgreementController::class, 'qr']);
     Route::post('/agreements/{agreement}/qr/rotate', [AgreementController::class, 'rotateQr']);
@@ -82,14 +87,17 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Documentos
     Route::get('/agreements/{agreement}/documents', [DocumentController::class, 'index']);
     Route::post('/agreements/{agreement}/documents', [DocumentController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/mobile/agreements/{agreement}/documents', [DocumentController::class, 'storeFromMobile'])->middleware('throttle:20,1');
     Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
 
     // Revisión
     Route::get('/reviews', [ReviewController::class, 'queue']);
     Route::get('/agreements/{agreement}/observations', [ReviewController::class, 'index']);
     Route::post('/agreements/{agreement}/observations', [ReviewController::class, 'store']);
+    Route::post('/mobile/agreements/{agreement}/observations', [ReviewController::class, 'storeMobile']);
     Route::post('/agreements/{agreement}/return', [ReviewController::class, 'returnForCorrection']);
     Route::post('/observations/{observation}/respond', [ReviewController::class, 'respond']);
+    Route::post('/mobile/observations/{observation}/respond', [ReviewController::class, 'respondMobile']);
     Route::post('/observations/{observation}/resolve', [ReviewController::class, 'resolve']);
 
     // Panel y alertas

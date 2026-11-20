@@ -2,7 +2,7 @@
 
 Base: `http://localhost:8000/api` · Formato: JSON (UTF-8) · Fechas: `YYYY-MM-DD` · Fechas y horas: ISO 8601.
 
-Todas las rutas, salvo `POST /auth/login`, requieren el encabezado `Authorization: Bearer <token>` y `Accept: application/json`.
+Las rutas de acceso móvil indicadas abajo son públicas hasta emitir el token. Las rutas de datos requieren `Authorization: Bearer <token>` y `Accept: application/json`.
 
 ## Errores
 
@@ -18,7 +18,7 @@ Todas las rutas, salvo `POST /auth/login`, requieren el encabezado `Authorizatio
 
 Códigos de regla de negocio (`code`):
 - Transiciones: `invalid_transition`, `forbidden_transition`, `reason_required`.
-- Requisitos de aprobación: `parties_min`, `pending_observations`, `compliance_failed` (con `details`).
+- Requisitos de aprobación: `parties_min`, `pending_observations`, `compliance_failed` (con `details`), `compliance_check_stale`, `invalid_compliance_resolution`.
 - Firma: `signed_at_required`, `signed_at_future`, `signed_at_time_future`.
 - Vínculos: `self_link`, `incompatible_framework`, `inactive_framework`, `not_specific`, `not_amendment`, `target_draft`, `type_mismatch`, `antecedent_not_signed`, `circular_link`.
 - Partes y documentos: `representative_mismatch`, `invalid_pdf`.
@@ -27,9 +27,15 @@ Códigos de regla de negocio (`code`):
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/auth/login` | `{ email, password, device_name? }` → `{ token, expires_at, user }`. Límite: 5 intentos por minuto. |
+| POST | `/auth/login` | `{ email, password, device_name? }` → `{ token, expires_at, user }`. Límite: 5 intentos por minuto. Solo web. |
+| POST | `/auth/mobile/login` | `{ email, password, device_id, push_token? }` → teléfono nuevo para esa cuenta: `{ mfa_required, email, expires_at }`; dispositivo vinculado: `{ challenge_required, challenge_id, nonce, expires_at, user_id, methods }`. No emite token todavía. El vínculo y los factores se guardan por cuenta, de modo que un teléfono puede usarse con varias cuentas. |
+| POST | `/auth/mfa/verify` | Alta inicial para esa cuenta: `{ email, code, device_id, push_token?, device_name? }` → token y `device_setup_required`. El código por correo vincula la cuenta al teléfono. |
+| POST | `/auth/mobile/login/push` | `{ challenge_id }` → envía un código solo al push previamente vinculado a ese dispositivo. |
+| POST | `/auth/mobile/login/verify` | `{ challenge_id, method, code? o pin? o signature?, device_name? }` → verifica Push, PIN o biometría y emite el token. PIN: 4 dígitos. Biometría: firma ECDSA P-256 del `challenge_id:nonce`; el móvil envía solo la firma, nunca la clave privada. El desafío vence a los 5 minutos y permite hasta 5 intentos. |
 | GET | `/auth/me` | Usuario actual: `{ user: { id, name, email, role, unit, scope } }` |
 | POST | `/auth/logout` | Revoca el token actual. |
+| PUT | `/auth/devices/credentials` | Autenticado. `{ device_id, pin?, biometric_public_key? }` registra PIN (hash bcrypt) y/o el punto público P-256 en hexadecimal. |
+| POST | `/auth/devices/credentials/reset` | Autenticado. `{ device_id }` elimina los factores locales de esa cuenta en ese teléfono. El cierre de sesión no los elimina. |
 
 ## Perfil móvil — `/profile`
 
@@ -99,7 +105,8 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 | GET | `/agreements/{id}` | ver (alcance) | Ficha completa: partes, personas, documentos, antecedentes, derivados, transiciones. Queda auditado. |
 | PUT | `/agreements/{id}` | editar (solo borrador) | Campos a cambiar + **`version` obligatoria**. 409 si cambió. |
 | POST | `/agreements/{id}/transition` | según la matriz | `{ to, reason, signed_at? (firmado), reviewer_id? (revisión), version? }`. La app móvil puede añadir `signed_at_time`, `signed_latitude`, `signed_longitude` y `signature_data` al firmar; estos campos son opcionales para conservar compatibilidad con clientes existentes. |
-| GET | `/agreements/{id}/compliance` | ver | `{ data: [{ code, level: error\|warning\|ok, message }], blocking }` |
+| GET | `/agreements/{id}/compliance` | ver | `{ data: [{ key, code, level: error\|warning\|ok, message, resolved, resolution? }], blocking }`. `blocking` solo cuenta errores no resueltos; una resolución incluye fundamento, autoridad y fecha. |
+| POST | `/agreements/{id}/compliance-resolutions` | revisión | `{ check_key, reason }` (fundamento de 5–2000 caracteres). Registra una excepción solo para un requisito que actualmente bloquea; queda auditada y solo aplica a esa clave/dato. |
 | GET | `/agreements/{id}/qr` | ver | `{ payload: "UNLPAM-CONV:<token>" }` |
 | POST | `/agreements/{id}/qr/rotate` | gestionar | Invalida el QR anterior. |
 | GET | `/qr/{payload}` | ver | Resuelve el QR. 404 si no existe **o** si no hay permiso. |
@@ -130,8 +137,9 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/agreements/{id}/documents` | Versiones, de la más nueva a la más vieja: `{ id, category, version, original_name, size_bytes, sha256, uploaded_by, created_at, download_url }` |
+| GET | `/agreements/{id}/documents` | Versiones, de la más nueva a la más vieja; incluye `verification_mark` con origen, usuario, convenio, fecha y SHA-256 generados por el API. |
 | POST | `/agreements/{id}/documents` | `multipart/form-data`: `file` (PDF ≤ 20 MB), `category` (principal\|anexo\|dictamen\|resolucion\|otro). |
+| POST | `/mobile/agreements/{id}/documents` | Carga móvil con el mismo formato y permisos; el servidor marca el origen como `mobile` y devuelve la constancia de verificación junto con el documento. |
 | GET | `/documents/{id}/download` | Descarga autenticada (encabezado `X-Content-SHA256`). Queda auditada. |
 
 ## Revisión
@@ -143,8 +151,10 @@ El rol visible **Autoridad firmante** conserva el código `revision` en la API.
 | GET | `/reviews` | ver (excepto admin) | Bandeja: convenios en revisión dentro del alcance (`?mine=1`: solo los asignados a mí). |
 | GET | `/agreements/{id}/observations` | ver | Observaciones con responsable, fecha, contenido, respuesta y resolución. |
 | POST | `/agreements/{id}/observations` | revisión | `{ body }` |
+| POST | `/mobile/agreements/{id}/observations` | revisión | `{ body }`; en la app móvil el API sustituye comentarios ofensivos por `comentario ofensivo`. |
 | POST | `/agreements/{id}/return` | revisión | `{ body }` → crea la observación y devuelve el convenio a borrador. |
 | POST | `/observations/{id}/respond` | gestión | `{ response }`: respuesta o corrección del equipo gestor. |
+| POST | `/mobile/observations/{id}/respond` | gestión | `{ response }`; las respuestas ofensivas enviadas desde la app se sustituyen por `comentario ofensivo`. |
 | POST | `/observations/{id}/resolve` | revisión | Marca la observación como resuelta. |
 
 ## Panel — `/dashboard`

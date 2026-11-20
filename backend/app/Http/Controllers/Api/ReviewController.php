@@ -10,6 +10,7 @@ use App\Models\Agreement;
 use App\Models\ReviewObservation;
 use App\Services\AgreementWorkflow;
 use App\Services\AlertService;
+use App\Services\OffensiveCommentFilter;
 use App\Support\Audit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -48,24 +49,36 @@ class ReviewController extends Controller
     /** POST /agreements/{id}/observations */
     public function store(Request $r, Agreement $agreement, AlertService $alerts): JsonResponse
     {
-        Gate::authorize('review', $agreement);
-        $data = $r->validate(['body' => ['required', 'string', 'min:5', 'max:3000']]);
-        $obs = $agreement->observations()->create([
-            'status_at' => $agreement->status->value,
-            'author_id' => $r->user()->id,
-            'body' => $data['body'],
-        ]);
-        Audit::log('observation.created', $agreement, ['observation_id' => $obs->id]);
-        $alerts->observationAdded($agreement, $obs->id);
-        return (new ObservationResource($obs->load('author')))->response()->setStatusCode(201);
+        return $this->createObservation($r, $agreement, $alerts);
+    }
+
+    /** POST /mobile/agreements/{id}/observations */
+    public function storeMobile(Request $r, Agreement $agreement, AlertService $alerts, OffensiveCommentFilter $filter): JsonResponse
+    {
+        return $this->createObservation($r, $agreement, $alerts, $filter);
     }
 
     /** POST /observations/{id}/respond — respuesta/corrección del equipo gestor. */
     public function respond(Request $r, ReviewObservation $observation): ObservationResource
     {
+        return $this->saveResponse($r, $observation);
+    }
+
+    /** POST /mobile/observations/{id}/respond */
+    public function respondMobile(Request $r, ReviewObservation $observation, OffensiveCommentFilter $filter): ObservationResource
+    {
+        return $this->saveResponse($r, $observation, $filter);
+    }
+
+    private function saveResponse(Request $r, ReviewObservation $observation, ?OffensiveCommentFilter $filter = null): ObservationResource
+    {
         Gate::authorize('respond', $observation->agreement);
         $data = $r->validate(['response' => ['required', 'string', 'min:3', 'max:3000']]);
-        $observation->update(['response' => $data['response'], 'responded_by' => $r->user()->id, 'responded_at' => now()]);
+        $observation->update([
+            'response' => $filter?->sanitize($data['response']) ?? $data['response'],
+            'responded_by' => $r->user()->id,
+            'responded_at' => now(),
+        ]);
         Audit::log('observation.responded', $observation->agreement, ['observation_id' => $observation->id]);
         return new ObservationResource($observation->fresh(['author', 'responder', 'resolver']));
     }
@@ -97,5 +110,19 @@ class ReviewController extends Controller
         });
 
         return new AgreementResource($a->load(['unit', 'parties.organization']));
+    }
+
+    private function createObservation(Request $r, Agreement $agreement, AlertService $alerts, ?OffensiveCommentFilter $filter = null): JsonResponse
+    {
+        Gate::authorize('review', $agreement);
+        $data = $r->validate(['body' => ['required', 'string', 'min:5', 'max:3000']]);
+        $obs = $agreement->observations()->create([
+            'status_at' => $agreement->status->value,
+            'author_id' => $r->user()->id,
+            'body' => $filter?->sanitize($data['body']) ?? $data['body'],
+        ]);
+        Audit::log('observation.created', $agreement, ['observation_id' => $obs->id]);
+        $alerts->observationAdded($agreement, $obs->id);
+        return (new ObservationResource($obs->load('author')))->response()->setStatusCode(201);
     }
 }

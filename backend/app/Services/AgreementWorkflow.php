@@ -50,10 +50,10 @@ class AgreementWorkflow
             if ($a->observations()->whereNull('resolved_at')->exists()) {
                 throw new DomainRuleException('Hay observaciones pendientes. Deben resolverse antes de aprobar.', 'pending_observations');
             }
-            $checks = $this->compliance->check($a);
+            $checks = $this->compliance->withResolutions($a, $this->compliance->check($a));
             if ($this->compliance->hasErrors($checks)) {
                 throw new DomainRuleException('El convenio no cumple requisitos obligatorios.', 'compliance_failed',
-                    array_values(array_filter($checks, fn ($c) => $c['level'] === 'error')));
+                    array_values(array_filter($checks, fn ($c) => $c['level'] === 'error' && ! ($c['resolved'] ?? false))));
             }
         }
 

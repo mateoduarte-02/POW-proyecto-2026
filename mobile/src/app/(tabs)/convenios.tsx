@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 import { AppText } from '@/components/atoms/AppText';
-import { Button } from '@/components/atoms/Button';
+import { Button, fullWidthActionButtonStyle } from '@/components/atoms/Button';
 import { StatusBadge } from '@/components/atoms/StatusBadge';
 import { Banner } from '@/components/molecules/Banner';
 import { ListRow } from '@/components/molecules/ListRow';
@@ -41,7 +41,7 @@ const validDate = (value: string) => {
 
 export default function ConveniosScreen() {
   const { c, fontScale } = useTheme();
-  const { units } = useSession();
+  const { user, units } = useSession();
   const params = useLocalSearchParams<{ unit?: string }>();
   const [unitId, setUnitId] = useState<string | undefined>(params.unit);
   const [q, setQ] = useState('');
@@ -167,6 +167,7 @@ export default function ConveniosScreen() {
                 )}
               </View>
             )}
+            {user?.role === 'gestion' && <Button label="Nuevo convenio" icon="plus" onPress={() => router.push('/convenio/nuevo' as never)} style={fullWidthActionButtonStyle} />}
             {unitName && (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <AppText variant="sub">Unidad: <AppText variant="sub" style={{ color: c.ink, fontWeight: '500' }}>{unitName}</AppText></AppText>

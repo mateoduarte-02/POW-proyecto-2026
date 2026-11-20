@@ -8,13 +8,15 @@ import type { Agreement, Dashboard } from './types';
 const KEY = 'convenios.cache.agreements';
 const DASHBOARD_KEY = 'convenios.cache.dashboard';
 
-export async function cacheAgreements(list: Agreement[]) {
+export async function cacheAgreements(list: Agreement[], required = false) {
   try {
     const current = await cachedAgreements();
     const map = new Map(current.map((a) => [a.id, a]));
     list.forEach((a) => map.set(a.id, { ...map.get(a.id), ...a }));
     await AsyncStorage.setItem(KEY, JSON.stringify([...map.values()]));
-  } catch { /* opcional */ }
+  } catch (error) {
+    if (required) throw error;
+  }
 }
 
 export async function cachedAgreements(): Promise<Agreement[]> {

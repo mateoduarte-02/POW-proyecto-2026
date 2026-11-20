@@ -113,6 +113,11 @@ class Agreement extends Model
         return $this->hasMany(ReviewObservation::class);
     }
 
+    public function complianceResolutions(): HasMany
+    {
+        return $this->hasMany(AgreementComplianceResolution::class);
+    }
+
     /** Vínculos donde este instrumento es el nuevo (apunta a sus antecedentes). */
     public function antecedentLinks(): HasMany
     {

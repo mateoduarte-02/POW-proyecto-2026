@@ -18,6 +18,8 @@ erDiagram
   agreements ||--o{ documents : "versiones"
   agreements ||--o{ status_transitions : "historial"
   agreements ||--o{ review_observations : "revisión"
+  agreements ||--o{ agreement_compliance_resolutions : "excepciones justificadas"
+  users ||--o{ agreement_compliance_resolutions : "autoridad que resuelve"
   agreements ||--o{ agreement_links : "antecedentes (agreement_id)"
   agreements ||--o{ agreement_links : "derivados (related_id)"
   users ||--o{ alerts : ""
@@ -36,7 +38,7 @@ erDiagram
 - **Unidad ≠ sede.** Una unidad puede tener varias sedes (Rectorado y Ciencias de la Salud en Santa Rosa y General Pico).
 - **Representantes con período.** Una persona representa a una unidad u organización entre `valid_from` y `valid_to`.
   Permite verificar quién estaba en funciones a la fecha de firma y conservar el historial cuando cambian las autoridades.
-- **Documentos versionados.** Cada carga es una fila con `version` correlativa dentro de su categoría y `sha256`. No se borran ni se reemplazan.
+- **Documentos versionados.** Cada carga es una fila con `version` correlativa dentro de su categoría, `sha256` y origen (`upload_source`). No se borran ni se reemplazan; el API devuelve esos datos como marca de verificación.
 - **Estados como texto controlado** (enum en PHP con su matriz de transiciones). Cada cambio queda en `status_transitions` con su fundamento.
 - **Bloqueo optimista.** `agreements.version` se incrementa en cada cambio. Las ediciones deben enviar la versión leída.
 - **Alcance.** `users.unit_id` en `NULL` significa alcance global; con valor, el usuario solo ve los convenios de esa unidad.
@@ -177,13 +179,15 @@ Reglas por tipo de relación:
 | mime / size_bytes | | sí | `application/pdf`, ≤ 20 MB, firma `%PDF-` | Tipo y tamaño |
 | sha256 | CHAR(64) | sí | | Huella de integridad |
 | uploaded_by | FK users | no | | Quién lo cargó |
+| upload_source | VARCHAR(20) | sí | `mobile` o `web` | Origen de la carga; la marca de verificación se genera en el API con usuario, convenio, fecha y SHA-256 |
 
-### `status_transitions`, `review_observations`, `audit_logs`, `alerts`
+### `status_transitions`, `review_observations`, `agreement_compliance_resolutions`, `audit_logs`, `alerts`
 
 | Tabla | Campos principales | Propósito |
 |---|---|---|
 | status_transitions | from_status, to_status, **reason** (obligatorio), user_id, created_at | Historial de estados con su fundamento |
 | review_observations | status_at, author_id, body, response, responded_by/at, resolved_by/at | Observaciones de revisión y su trazabilidad |
+| agreement_compliance_resolutions | check_key (única por convenio), check_code, check_message, **reason**, resolved_by/at | Excepción fundada para un requisito de cumplimiento específico |
 | audit_logs | user_id, action, subject_type/id, meta (JSON), ip, created_at | Acciones relevantes, descargas, exportaciones |
 | alerts | user_id, agreement_id, kind, title, body, dedupe_key (único por usuario), read_at | Avisos del circuito y de plazos |
 

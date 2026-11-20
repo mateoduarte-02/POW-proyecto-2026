@@ -30,6 +30,35 @@ class DocumentsExportQrTest extends ApiTestCase
         $this->assertSame(2, Document::where('agreement_id', $a->id)->where('category', 'principal')->count());
     }
 
+    public function test_carga_movil_registra_y_devuelve_la_marca_de_verificacion_del_api(): void
+    {
+        $a = Agreement::where('code', 'CE-COL-2026-052')->first();
+        $content = "%PDF-1.4\nmobile\n%%EOF";
+
+        $response = $this->asGestionForUnit($a->unit_id)->post(
+            "/api/mobile/agreements/{$a->id}/documents",
+            [
+                'file' => UploadedFile::fake()->createWithContent('temporal.pdf', $content),
+                'category' => 'anexo',
+                'original_name' => 'anexo-original.pdf',
+            ],
+            ['Accept' => 'application/json']
+        )->assertCreated();
+
+        $this->assertSame('anexo-original.pdf', $response->json('data.original_name'));
+        $this->assertSame('api', $response->json('data.verification_mark.generated_by'));
+        $this->assertSame('mobile', $response->json('data.verification_mark.source'));
+        $this->assertSame('App móvil', $response->json('data.verification_mark.source_label'));
+        $this->assertSame($a->code, $response->json('data.verification_mark.agreement_code'));
+        $this->assertSame($response->json('data.created_at'), $response->json('data.verification_mark.uploaded_at'));
+        $this->assertSame(hash('sha256', $content), $response->json('data.verification_mark.sha256'));
+        $this->assertSame('gestion.fi@unlpam.example', $response->json('data.verification_mark.uploaded_by_email'));
+        $this->assertDatabaseHas('documents', [
+            'id' => $response->json('data.id'),
+            'upload_source' => 'mobile',
+        ]);
+    }
+
     public function test_descarga_exige_permiso_y_queda_auditada(): void
     {
         $doc = Document::whereHas('agreement', fn ($q) => $q->where('code', 'CE-PAS-2026-044'))->first(); // Fac. Ingeniería

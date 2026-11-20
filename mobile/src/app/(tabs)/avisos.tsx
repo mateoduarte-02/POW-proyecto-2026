@@ -8,14 +8,14 @@ import { Banner } from '@/components/molecules/Banner';
 import { ListRow } from '@/components/molecules/ListRow';
 import { ScreenHeader } from '@/components/organisms/ScreenHeader';
 import { api, OfflineError } from '@/lib/api';
-import { simulateNotification } from '@/lib/notifications';
+import { pollAlerts, setUnreadAlertCount, simulateNotification } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 import type { AlertItem } from '@/lib/types';
 
 const DOT: Record<string, 'warn' | 'danger' | 'accent' | 'ok'> = { vencido: 'danger', vencimiento: 'warn', preaviso: 'warn', revision_asignada: 'accent', observacion: 'warn', cambio_estado: 'ok' };
 type SimulationKind = 'cancelled' | 'signature' | 'news';
 
-export default function AvisosScreen() {
+export default function AvisosScreen({ standalone = false }: { standalone?: boolean } = {}) {
   const { c } = useTheme();
   const [list, setList] = useState<AlertItem[] | null>(null);
   const [offline, setOffline] = useState(false);
@@ -24,14 +24,36 @@ export default function AvisosScreen() {
   const [simulationMessage, setSimulationMessage] = useState<{ tone: 'info' | 'warn' | 'danger'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    try { setList((await api.get<{ data: AlertItem[] }>('/alerts')).data); setOffline(false); }
-    catch (e) { if (e instanceof OfflineError) setOffline(true); }
+    try {
+      const response = await api.get<{ data: AlertItem[]; unread: number }>('/alerts');
+      setList(response.data);
+      setUnreadAlertCount(response.unread);
+      setOffline(false);
+    }
+    catch (e) {
+      if (e instanceof OfflineError) setOffline(true);
+      else console.warn('No se pudieron cargar los avisos.', e);
+    }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const open = async (al: AlertItem) => {
-    api.post(`/alerts/${al.id}/read`).catch(() => {});
+  const open = (al: AlertItem) => {
+    if (!al.read) {
+      api.post(`/alerts/${al.id}/read`)
+        .then(() => pollAlerts())
+        .catch((error: unknown) => console.warn('No se pudo marcar el aviso como leído.', error));
+    }
     if (al.agreement) router.push(`/convenio/${al.agreement.id}`);
+  };
+
+  const markAllAsRead = async () => {
+    try {
+      await api.post('/alerts/read-all');
+      setUnreadAlertCount(0);
+      setList((current) => current?.map((alert) => ({ ...alert, read: true })) ?? current);
+    } catch (error) {
+      console.warn('No se pudieron marcar todos los avisos como leídos.', error);
+    }
   };
 
   const color = (k: string) => ({ warn: c.warn, danger: c.danger, accent: c.accent, ok: c.ok }[DOT[k] ?? 'ok']);
@@ -61,7 +83,7 @@ export default function AvisosScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScreenHeader title="Avisos" />
+      <ScreenHeader title="Avisos" back={standalone} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         {offline && <Banner tone="warn" text="Sin conexión: no se pudieron actualizar los avisos." />}
         <View style={{ gap: 8 }}>
@@ -105,7 +127,7 @@ export default function AvisosScreen() {
               right={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: al.read ? 'transparent' : color(al.kind), borderWidth: al.read ? 1 : 0, borderColor: c.line2 }} />} />
           ))}
         </Card>
-        {list && list.some((a) => !a.read) && <Button label="Marcar todos como leídos" variant="quiet" onPress={async () => { await api.post('/alerts/read-all').catch(() => {}); load(); }} />}
+        {list && list.some((a) => !a.read) && <Button label="Marcar todos como leídos" variant="quiet" onPress={markAllAsRead} />}
         <AppText variant="sub">Recibís notificaciones en el teléfono cuando te asignan una revisión, cambia el estado de un convenio o un plazo entra en el período de alerta.</AppText>
       </ScrollView>
     </View>

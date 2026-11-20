@@ -72,8 +72,8 @@ Antes de modelar se relevó el sitio institucional, el Sistema de Actos Resoluti
 | QR | Contiene `UNLPAM-CONV:` + un token aleatorio de 40 caracteres, sin datos del convenio. La API permite regenerarlo para invalidar el anterior (la web no lo ofrece). Si el usuario no tiene permiso, la API responde 404 para no revelar que el convenio existe. |
 | Concurrencia | Bloqueo optimista con `version`: una edición basada en una versión vieja recibe 409 y no sobrescribe. |
 | Auditoría | `audit_logs` registra login, altas, ediciones, vínculos, cambios de estado (con su fundamento), observaciones, exportaciones, aperturas por QR y descargas. |
-| Privacidad | Datos de prueba mínimos y ficticios. Los DNI se enmascaran en listados. La ubicación se procesa en el teléfono y nunca se envía. Al cerrar sesión se borran la caché local, el PIN y el token. |
-| App móvil | MFA por código de correo antes de emitir el token; el código se guarda como hash y vence a los 5 minutos. Token en Keychain/Keystore (`expo-secure-store`). Del PIN se guarda solo su hash SHA-256 con sal. Bloqueo al volver de segundo plano tras 60 s. |
+| Privacidad | Datos de prueba mínimos y ficticios. Los DNI se enmascaran en listados. La ubicación se procesa en el teléfono y nunca se envía. Al cerrar sesión se borran la caché local y el token; los factores se conservan separados por cuenta en el almacenamiento seguro. |
+| App móvil | Después de contraseña se elige Push, PIN o biometría. Cada cuenta se vincula por separado al teléfono con un código inicial por correo; el mismo teléfono puede usar varias cuentas sin compartir factores. Los códigos tienen hash, vencen a los 5 minutos y permiten 5 intentos. El PIN tiene hash bcrypt en servidor y hash local con sal, ambos por cuenta. La biometría protege una clave privada P-256 por cuenta en `expo-secure-store`; solo la clave pública se registra en el servidor, que valida firmas ligadas a un nonce de un solo uso. Consulta puede ver convenios, PDFs y la bandeja de revisión en modo lectura; su sincronización solo descarga datos. No ve Impacto ni registra firmas. Bloqueo local al volver del segundo plano tras 60 s. |
 
 ## 4. Trabajo sin conexión y sincronización
 
@@ -105,7 +105,7 @@ Autoridad firmante puede aprobar y registrar firmas con conexión; la app no tie
   Al abrir la ficha, el servidor vuelve a comprobar el permiso.
 - **Web:** contador en la barra lateral y la campana, más la pantalla *Alertas*.
 - **App:** consulta `GET /alerts?since=` al abrirse y cada 2 minutos mientras está activa, y muestra cada aviso nuevo como **notificación local**. Al tocarla se abre la ficha.
-- **MFA móvil:** la API envía el código de verificación por correo y también por push al token presentado únicamente si ese dispositivo fue registrado tras una verificación por correo. El token Expo no se confía ni se registra antes de validar el código, ni se envía el código a otros dispositivos de la cuenta. Los avisos push pueden recibirse con la app cerrada; requieren un proyecto EAS compartido, un build nativo y credenciales de notificaciones Android/iOS.
+- **Verificación móvil:** después de validar la contraseña, la API ofrece los métodos que fueron vinculados en ese teléfono. Push envía un código solo al token previamente registrado; PIN se valida con su hash del servidor; biometría autoriza una clave privada local protegida por el sistema operativo y el backend verifica una firma P-256 de un desafío único. Un teléfono nuevo requiere una verificación de correo inicial antes de vincular el token o registrar los métodos locales. Push con la app cerrada requiere un proyecto EAS compartido, un build nativo y credenciales de notificaciones Android/iOS.
 
 ## 6. Experiencia de uso y accesibilidad (WCAG 2.1 / ISO 9241-210)
 

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { api } from './api';
 import type { AlertItem } from './types';
@@ -19,6 +19,24 @@ Notifications.setNotificationHandler({
 
 const SINCE = 'convenios.alerts.since';
 const ANDROID_CHANNEL = 'convenios';
+let unreadAlertCount = 0;
+const unreadAlertListeners = new Set<() => void>();
+
+export function setUnreadAlertCount(count: number) {
+  unreadAlertCount = Math.max(0, Math.floor(count));
+  unreadAlertListeners.forEach((listener) => listener());
+}
+
+export function useUnreadAlertCount() {
+  return useSyncExternalStore(
+    (listener) => {
+      unreadAlertListeners.add(listener);
+      return () => unreadAlertListeners.delete(listener);
+    },
+    () => unreadAlertCount,
+    () => unreadAlertCount,
+  );
+}
 
 export type MfaPushStatus =
   | 'sent'
@@ -127,6 +145,7 @@ export async function pollAlerts(): Promise<number> {
     });
   }
   await AsyncStorage.setItem(SINCE, new Date().toISOString());
+  setUnreadAlertCount(res.unread);
   await Notifications.setBadgeCountAsync(res.unread).catch(() => {});
   return res.unread;
 }
@@ -134,7 +153,10 @@ export async function pollAlerts(): Promise<number> {
 /** Hook: polling mientras la app está activa y navegación al tocar la notificación. */
 export function useAlertPolling(enabled: boolean) {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setUnreadAlertCount(0);
+      return;
+    }
     setupNotifications().catch((error: unknown) => console.warn('No se pudieron inicializar las notificaciones.', error));
     pollAlerts().catch((error: unknown) => console.warn('No se pudieron consultar los avisos.', error));
     const t = setInterval(() => {

@@ -81,19 +81,19 @@ Abrí la app con Expo Go escaneando el QR de la terminal.
 Cámara, ubicación, notificaciones locales, almacenamiento seguro y huella funcionan en Expo Go.
 Face ID en iOS requiere un *development build* (`npx expo run:ios`).
 
-El inicio móvil solicita un código MFA de 6 dígitos por correo antes de emitir el token. Con la configuración de demostración (`MAIL_MAILER=log`), el mensaje queda en `backend\storage\logs\laravel.log`; para entregarlo a una casilla real, configurá SMTP en `backend\.env`.
+Después de ingresar correo y contraseña en la app, cada persona elige cómo verificar: código por notificación push, PIN o biometría. El PIN se valida contra un hash del servidor; la biometría habilita una clave privada P-256 protegida por el sistema operativo y el servidor valida la firma del desafío con la clave pública. La clave privada nunca se envía. Si no configuraste los métodos locales, el primer ingreso de esa cuenta completa el alta con un código por correo y pide crear el PIN; la biometría es opcional. Un mismo teléfono puede vincular varias cuentas y conserva los factores de cada una por separado al cerrar sesión.
 
-Los teléfonos registrados reciben el mismo código MFA por push y por correo. Para registrar cada teléfono hay que verificar por correo su primer inicio; después recibirá por push los códigos de sus siguientes inicios. Así, un token push no verificado no puede usarse para redirigir el MFA a otro dispositivo. Para evitar consultar el log durante ese primer ingreso, configurá SMTP en `backend\.env`.
+El código por correo se usa para vincular un teléfono nuevo o recuperar el alta del dispositivo. Con la configuración de demostración (`MAIL_MAILER=log`), queda en `backend\storage\logs\laravel.log`; para entregarlo a una casilla real, configurá SMTP en `backend\.env`. Un código push solo se envía al dispositivo registrado cuando la persona elige Push.
 
 Las notificaciones locales de prueba funcionan en Expo Go; las remotas (como el código MFA) no funcionan en Expo Go para Android desde SDK 53. El proyecto ya incluye el ID EAS y un perfil `development`. Para habilitar push remoto en Android:
 
 1. En Firebase Console, creá una app Android con el package `ar.edu.unlpam.convenios.demo` y descargá `google-services.json`. Colocalo en `mobile\google-services.json`; `mobile\app.json` ya apunta a esa ruta. Este archivo de configuración del cliente es distinto de la clave privada de cuenta de servicio FCM v1.
 2. Desde `mobile`, iniciá sesión con la cuenta EAS que tiene acceso al proyecto (`npx eas-cli@latest login`) y verificá en EAS Project > Credentials > Android que esté cargada la clave privada de cuenta de servicio FCM v1. Esa clave es para que Expo envíe pushes; no la copies al repositorio ni la uses como `google-services.json`.
 3. Generá el *development build*: `npx eas-cli@latest build --profile development --platform android`.
-4. Instalá el APK resultante en cada teléfono, aceptá los permisos y usá la app instalada (no Expo Go). Cada integrante debe verificar una vez el código del correo en ese teléfono para registrarlo; los siguientes códigos llegarán por push.
+4. Instalá el APK resultante en cada teléfono, aceptá los permisos y usá la app instalada (no Expo Go). Cada cuenta completa su vinculación con un código por correo en el primer ingreso; después puede elegir Push, PIN o biometría. En teléfonos compartidos, los factores quedan separados por cuenta.
 
 El proyecto debe estar asociado a EAS (`expo.extra.eas.projectId` y `expo.owner` en `mobile\app.json`). Si EAS pide configurar el proyecto, usá el UUID existente `1bf099d5-9937-42b8-94dd-f5df557e7c44`; no crees otro proyecto.
-El registro MFA se asocia al token push de esa instalación. Después de instalar o reinstalar un build, verificá otra vez el primer código recibido por correo en ese teléfono para registrar su token actual. Si falla, la pantalla MFA muestra la causa (`device_not_registered`, permiso, token o rechazo de Expo); los rechazos del proveedor también quedan en `backend\storage\logs\laravel.log` sin guardar el código MFA ni el token push.
+El registro se asocia a cada cuenta y al identificador seguro del teléfono; el token push de una instalación puede recibir códigos de varias cuentas. Si se cambia de teléfono o se pierde el vínculo seguro, se solicitará nuevamente el código inicial por correo. Si falla el push, la pantalla de verificación muestra el error para permitir elegir otro método; los errores del proveedor quedan en `backend\storage\logs\laravel.log` sin guardar el código ni el token push.
 
 En **Avisos** hay tres botones para simular una cancelación, un convenio pendiente de firma y novedades. Cada botón programa una notificación local inmediata solo en el teléfono que lo pulsó; no modifica convenios ni espera un período de tiempo. Al tocarla se abre la sección relacionada, incluso si la app estaba cerrada. Los compañeros pueden probarlas desde sus propios teléfonos.
 
@@ -110,12 +110,12 @@ Todos usan la contraseña `Demo1234!`.
 | `revision@unlpam.example` | Autoridad firmante | Global |
 | `consulta.fa@unlpam.example` | Consulta | Facultad de Agronomía |
 
-En la app, después de la contraseña se configura un PIN de 4 dígitos y, si el teléfono lo permite, la biometría.
+En la app, después del primer código por correo se configura un PIN de 4 dígitos y, si el teléfono lo permite, se puede activar la biometría. En los ingresos siguientes, ambos se ofrecen junto con Push.
 
 ## Recorrido sugerido para la demo
 
 1. **Web, como `gestion.fi@`:** crear un convenio con **+ Crear nueva institución…** (y su representante), agregar la parte UNLPam, una persona y el PDF principal, y enviarlo a revisión. Como `revision@` (Autoridad firmante), aprobarlo y registrar la firma.
-2. **Web, como `revision@`:** abrir *Revisión*. El convenio `CE-PAS-2026-044` aparece bloqueado por el verificador porque la pasante tiene 24 h semanales. Devolverlo con una observación.
+2. **App móvil, como `revision@`:** abrir *Revisión* y `CE-PAS-2026-044`. Resolver la observación y, en el requisito de 24 h semanales, elegir *Resolver restricción* e ingresar el fundamento de la excepción ficticia; luego aprobar el convenio.
 3. **Web, como `admin@`:** consultar y exportar el registro y, en *Usuarios*, crear un usuario y asignarle rol y unidad.
 4. **Concurrencia:** abrir el mismo borrador en dos pestañas y editar en ambas. La segunda recibe el aviso de conflicto.
 5. **Sin conexión:** cortar la red (DevTools → Offline) y editar un borrador. El cambio queda en *Sincronización* y se envía al reconectar.

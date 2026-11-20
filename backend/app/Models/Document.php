@@ -11,7 +11,7 @@ class Document extends Model
 
     protected $fillable = [
         'agreement_id', 'category', 'version', 'original_name', 'stored_path',
-        'mime', 'size_bytes', 'sha256', 'uploaded_by',
+        'mime', 'size_bytes', 'sha256', 'uploaded_by', 'upload_source',
     ];
 
     protected $hidden = ['stored_path'];

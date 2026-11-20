@@ -132,6 +132,101 @@ class AgreementRulesTest extends ApiTestCase
             ->assertStatus(422)->assertJsonPath('code', 'pending_observations');
     }
 
+    public function test_requisito_de_cumplimiento_puede_resolverse_con_fundamento_y_aprobarse(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->firstOrFail();
+        $reviewer = $this->as('revision@unlpam.example');
+        $observation = $a->observations()->whereNull('resolved_at')->firstOrFail();
+
+        $reviewer->postJson("/api/observations/{$observation->id}/resolve")
+            ->assertOk()->assertJsonPath('data.pending', false);
+        $reviewer->postJson("/api/agreements/{$a->id}/transition", [
+            'to' => 'aprobado',
+            'reason' => 'Intento antes de resolver el requisito',
+        ])->assertUnprocessable()->assertJsonPath('code', 'compliance_failed');
+
+        $checks = $reviewer->getJson("/api/agreements/{$a->id}/compliance")->assertOk()->json('data');
+        $weeklyHoursCheck = collect($checks)->firstWhere('code', 'weekly_hours');
+        $this->assertNotNull($weeklyHoursCheck);
+
+        $reviewer->postJson("/api/agreements/{$a->id}/compliance-resolutions", [
+            'check_key' => $weeklyHoursCheck['key'],
+            'reason' => 'Se acepta la carga horaria indicada en el documento ficticio.',
+        ])->assertCreated()
+            ->assertJsonPath('data.check_key', $weeklyHoursCheck['key'])
+            ->assertJsonPath('data.resolved_by', 'Mariana Gil');
+
+        $reviewer->getJson("/api/agreements/{$a->id}/compliance")
+            ->assertOk()
+            ->assertJsonPath('blocking', false)
+            ->assertJsonPath('data.2.resolved', true);
+
+        $reviewer->postJson("/api/agreements/{$a->id}/transition", [
+            'to' => 'aprobado',
+            'reason' => 'Aprobación con excepción fundada',
+        ])->assertOk()->assertJsonPath('data.status', 'aprobado');
+
+        $this->assertDatabaseHas('agreement_compliance_resolutions', [
+            'agreement_id' => $a->id,
+            'check_key' => $weeklyHoursCheck['key'],
+            'reason' => 'Se acepta la carga horaria indicada en el documento ficticio.',
+        ]);
+    }
+
+    public function test_fundamento_de_resolucion_de_requisito_no_puede_ser_vacio(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->firstOrFail();
+        $reviewer = $this->as('revision@unlpam.example');
+        $checks = $reviewer
+            ->getJson("/api/agreements/{$a->id}/compliance")->assertOk()->json('data');
+        $weeklyHoursCheck = collect($checks)->firstWhere('code', 'weekly_hours');
+        $this->assertNotNull($weeklyHoursCheck);
+
+        $reviewer->postJson("/api/agreements/{$a->id}/compliance-resolutions", [
+            'check_key' => $weeklyHoursCheck['key'],
+            'reason' => '     ',
+        ])->assertUnprocessable()->assertJsonValidationErrors('reason');
+
+        $reviewer->postJson("/api/agreements/{$a->id}/compliance-resolutions", [
+            'check_key' => 'unknown-check',
+            'reason' => 'Fundamento suficientemente extenso.',
+        ])->assertUnprocessable()->assertJsonPath('code', 'compliance_check_stale');
+    }
+
+    public function test_solo_autoridad_firmante_puede_resolver_requisitos(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->firstOrFail();
+        $checks = $this->as('admin@unlpam.example')
+            ->getJson("/api/agreements/{$a->id}/compliance")->assertOk()->json('data');
+        $weeklyHoursCheck = collect($checks)->firstWhere('code', 'weekly_hours');
+        $this->assertNotNull($weeklyHoursCheck);
+
+        $this->postJson("/api/agreements/{$a->id}/compliance-resolutions", [
+            'check_key' => $weeklyHoursCheck['key'],
+            'reason' => 'Fundamento de una excepción.',
+        ])->assertForbidden();
+    }
+
+    public function test_resolucion_no_se_reutiliza_si_cambia_el_requisito(): void
+    {
+        $a = Agreement::where('code', 'CE-PAS-2026-044')->firstOrFail();
+        $reviewer = $this->as('revision@unlpam.example');
+        $checks = $reviewer->getJson("/api/agreements/{$a->id}/compliance")->assertOk()->json('data');
+        $weeklyHoursCheck = collect($checks)->firstWhere('code', 'weekly_hours');
+        $this->assertNotNull($weeklyHoursCheck);
+
+        $reviewer->postJson("/api/agreements/{$a->id}/compliance-resolutions", [
+            'check_key' => $weeklyHoursCheck['key'],
+            'reason' => 'Se acepta el dato ficticio actual.',
+        ])->assertCreated();
+
+        $a->people()->where('role', 'pasante')->firstOrFail()->update(['weekly_hours' => 22]);
+
+        $reviewer->getJson("/api/agreements/{$a->id}/compliance")
+            ->assertOk()
+            ->assertJsonPath('blocking', true);
+    }
+
     public function test_especifico_solo_se_enmarca_en_marco_compatible(): void
     {
         $esp = Agreement::where('code', 'CE-COL-2026-052')->first();           // específico de colaboración

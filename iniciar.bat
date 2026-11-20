@@ -43,7 +43,7 @@ echo [2/2] Iniciando servidores...
 
 start "Convenios - Backend" /D "%~dp0backend" %ComSpec% /K ""%PHP%" artisan serve --host=0.0.0.0"
 start "Convenios - Web"     /D "%~dp0web"     %ComSpec% /K "npm run dev"
-start "Convenios - Mobile"  /D "%~dp0mobile"  %ComSpec% /K "npm start -- --go"
+start "Convenios - Mobile"  /D "%~dp0mobile"  %ComSpec% /K "npm start -- --dev-client"
 
 echo.
 echo Servidores iniciados en ventanas separadas.

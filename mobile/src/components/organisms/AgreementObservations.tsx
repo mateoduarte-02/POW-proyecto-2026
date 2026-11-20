@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, TextInput, View } from 'react-native';
 import { AppText } from '@/components/atoms/AppText';
-import { Button } from '@/components/atoms/Button';
+import { Button, fullWidthActionButtonStyle } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { Banner } from '@/components/molecules/Banner';
 import { api, ApiError } from '@/lib/api';
@@ -9,7 +9,9 @@ import { useSession } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import type { Agreement, Observation } from '@/lib/types';
 
-export function AgreementObservations({ agreement, onChanged }: { agreement: Agreement; onChanged: () => void }) {
+export function AgreementObservations({ agreement, onChanged, onPendingChange }: {
+  agreement: Agreement; onChanged: () => void; onPendingChange?: (count: number | null) => void;
+}) {
   const { c, fontScale } = useTheme();
   const { user } = useSession();
   const [items, setItems] = useState<Observation[]>([]);
@@ -22,18 +24,20 @@ export function AgreementObservations({ agreement, onChanged }: { agreement: Agr
     try {
       const response = await api.get<{ data: Observation[] }>(`/agreements/${agreement.id}/observations`);
       setItems(response.data);
+      onPendingChange?.(response.data.filter((item) => item.pending).length);
       setError(null);
     } catch (e) {
+      onPendingChange?.(null);
       setError(e instanceof Error ? e.message : 'No se pudieron cargar los comentarios.');
     }
-  }, [agreement.id]);
+  }, [agreement.id, onPendingChange]);
 
   useEffect(() => { void load(); }, [load, agreement.version]);
 
   const createObservation = async () => {
     setBusy(true);
     try {
-      await api.post(`/agreements/${agreement.id}/observations`, { body: draft.trim() });
+      await api.post(`/mobile/agreements/${agreement.id}/observations`, { body: draft.trim() });
       setDraft('');
       await load();
       onChanged();
@@ -55,7 +59,7 @@ export function AgreementObservations({ agreement, onChanged }: { agreement: Agr
     if (response.length < 3) { setError('La respuesta debe tener al menos 3 caracteres.'); return; }
     setBusy(true);
     try {
-      await api.post(`/observations/${item.id}/respond`, { response });
+      await api.post(`/mobile/observations/${item.id}/respond`, { response });
       setAnswers((current) => ({ ...current, [item.id]: '' }));
       await load();
     } catch (e) {
@@ -76,15 +80,16 @@ export function AgreementObservations({ agreement, onChanged }: { agreement: Agr
 
   const canReview = user?.role === 'revision';
   const canRespond = user?.role === 'gestion' && (user.scope === 'global' || user.unit?.id === agreement.unit_id);
+  const visibleItems = canReview ? items.filter((item) => item.pending) : items;
 
   return (
     <View style={{ gap: 10 }}>
       <AppText variant="eyebrow" accessibilityRole="header">Comentarios y observaciones</AppText>
       {error && <Banner tone="danger" text={error} />}
       <Card>
-        {items.length === 0 ? (
-          <View style={{ padding: 16 }}><AppText variant="sub">Sin comentarios registrados.</AppText></View>
-        ) : items.map((item, index) => (
+        {visibleItems.length === 0 ? (
+          <View style={{ padding: 16 }}><AppText variant="sub">{canReview ? 'No hay observaciones pendientes.' : 'Sin comentarios registrados.'}</AppText></View>
+        ) : visibleItems.map((item, index) => (
           <View key={item.id} style={{ padding: 14, gap: 8, borderBottomWidth: index === items.length - 1 ? 0 : 1, borderBottomColor: c.line }}>
             <AppText variant="sub">{item.author ?? 'Usuario'} · {new Date(item.created_at).toLocaleString('es-AR')} · {item.pending ? 'Pendiente' : 'Resuelto'}</AppText>
             <AppText variant="body">{item.body}</AppText>
@@ -95,10 +100,10 @@ export function AgreementObservations({ agreement, onChanged }: { agreement: Agr
                   onChangeText={(text) => setAnswers((current) => ({ ...current, [item.id]: text }))}
                   placeholder="Respuesta o corrección realizada" multiline
                   style={{ minHeight: 48, borderWidth: 1, borderColor: c.line2, borderRadius: 8, padding: 10, color: c.ink, backgroundColor: c.surface, fontSize: 15 * fontScale }} />
-                <Button label="Responder" variant="secondary" disabled={busy} onPress={() => respond(item)} />
+                <Button label="Responder" variant="secondary" disabled={busy} onPress={() => respond(item)} style={fullWidthActionButtonStyle} />
               </View>
             )}
-            {item.pending && canReview && <Button label="Marcar resuelto" variant="secondary" disabled={busy} onPress={() => resolve(item)} />}
+            {item.pending && canReview && <Button label="Marcar resuelto" variant="success" icon="check" disabled={busy} onPress={() => resolve(item)} style={fullWidthActionButtonStyle} />}
           </View>
         ))}
       </Card>
@@ -108,7 +113,7 @@ export function AgreementObservations({ agreement, onChanged }: { agreement: Agr
           <TextInput accessibilityLabel="Nuevo comentario" value={draft} onChangeText={setDraft}
             placeholder="Qué debe corregir el equipo gestor" multiline textAlignVertical="top"
             style={{ minHeight: 90, borderWidth: 1, borderColor: c.line2, borderRadius: 8, padding: 10, color: c.ink, backgroundColor: c.surface, fontSize: 15 * fontScale }} />
-          <Button label="Agregar comentario" onPress={addObservation} loading={busy} />
+          <Button label="Agregar comentario" onPress={addObservation} loading={busy} style={fullWidthActionButtonStyle} />
         </Card>
       )}
     </View>

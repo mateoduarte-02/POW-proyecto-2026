@@ -17,19 +17,21 @@ use App\Services\AgreementWorkflow;
 use App\Services\ComplianceChecker;
 use App\Services\LinkService;
 use App\Support\Audit;
+use App\Support\DomainRuleException;
 use App\Support\SafeCsv;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AgreementController extends Controller
 {
     private const DETAIL = [
         'unit', 'reviewer', 'parties.unit', 'parties.organization', 'parties.representative',
-        'people.person', 'people.tutor', 'documents.uploader',
+        'people.person', 'people.tutor', 'documents.uploader', 'documents.agreement',
         'antecedentLinks.related', 'derivedLinks.agreement', 'transitions.user',
     ];
 
@@ -185,8 +187,66 @@ class AgreementController extends Controller
     public function compliance(Agreement $agreement, ComplianceChecker $checker): JsonResponse
     {
         Gate::authorize('view', $agreement);
-        $checks = $checker->check($agreement);
+        $checks = $checker->withResolutions($agreement, $checker->check($agreement));
         return response()->json(['data' => $checks, 'blocking' => $checker->hasErrors($checks)]);
+    }
+
+    /** POST /agreements/{id}/compliance-resolutions — registrar una excepción fundada. */
+    public function resolveCompliance(Request $r, Agreement $agreement, ComplianceChecker $checker): JsonResponse
+    {
+        Gate::authorize('review', $agreement);
+        $data = $r->validate([
+            'check_key' => ['required', 'string', 'max:255'],
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+        $reason = trim($data['reason']);
+        if (mb_strlen($reason) < 5) {
+            throw ValidationException::withMessages(['reason' => 'El fundamento debe tener al menos 5 caracteres.']);
+        }
+
+        $resolution = DB::transaction(function () use ($agreement, $checker, $data, $reason, $r) {
+            $current = Agreement::query()->lockForUpdate()->findOrFail($agreement->id);
+            Gate::authorize('review', $current);
+            if ($current->status !== AgreementStatus::Revision) {
+                throw new DomainRuleException('Solo se pueden resolver requisitos durante la revisión.', 'invalid_compliance_resolution');
+            }
+
+            $check = collect($checker->check($current))->first(
+                fn (array $candidate) => $candidate['key'] === $data['check_key'] && $candidate['level'] === 'error'
+            );
+            if (! $check) {
+                throw new DomainRuleException('El requisito ya no está bloqueando la aprobación. Actualizá la ficha.', 'compliance_check_stale');
+            }
+
+            return $current->complianceResolutions()->firstOrCreate(
+                ['check_key' => $check['key']],
+                [
+                    'check_code' => $check['code'],
+                    'check_message' => $check['message'],
+                    'reason' => $reason,
+                    'resolved_by' => $r->user()->id,
+                    'resolved_at' => now(),
+                ],
+            );
+        });
+
+        if ($resolution->wasRecentlyCreated) {
+            Audit::log('compliance.resolved', $agreement, [
+                'resolution_id' => $resolution->id,
+                'check_key' => $resolution->check_key,
+                'check_code' => $resolution->check_code,
+            ]);
+        }
+
+        $resolution->load('resolver');
+        return response()->json([
+            'data' => [
+                'check_key' => $resolution->check_key,
+                'reason' => $resolution->reason,
+                'resolved_by' => $resolution->resolver?->name,
+                'resolved_at' => $resolution->resolved_at?->toIso8601String(),
+            ],
+        ], $resolution->wasRecentlyCreated ? 201 : 200);
     }
 
     /** GET /agreements/{id}/qr — contenido del QR: solo una referencia opaca. */

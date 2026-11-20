@@ -26,13 +26,14 @@ class ComplianceChecker
         // 1. Al menos dos partes.
         $n = $a->parties->count();
         $checks[] = $n >= 2
-            ? $this->ok('parties_min', "Partes registradas: {$n}.")
-            : $this->error('parties_min', 'Deben registrarse al menos dos partes antes de aprobar.');
+            ? $this->ok('parties_min', "Partes registradas: {$n}.", "parties_min:{$n}")
+            : $this->error('parties_min', 'Deben registrarse al menos dos partes antes de aprobar.', "parties_min:{$n}");
 
         // 2. Documento principal.
-        $checks[] = $a->documents->contains('category', 'principal')
-            ? $this->ok('principal_document', 'Documento principal adjunto.')
-            : $this->error('principal_document', 'Falta adjuntar el documento principal (PDF).');
+        $hasPrincipalDocument = $a->documents->contains('category', 'principal');
+        $checks[] = $hasPrincipalDocument
+            ? $this->ok('principal_document', 'Documento principal adjunto.', 'principal_document:present')
+            : $this->error('principal_document', 'Falta adjuntar el documento principal (PDF).', 'principal_document:missing');
 
         // 3. Carga horaria de los pasantes.
         if ($a->type === AgreementType::EspecificoPasantia) {
@@ -40,21 +41,43 @@ class ComplianceChecker
             $over = $a->people->where('role', 'pasante')->filter(fn ($p) => $p->weekly_hours > $max);
             foreach ($over as $p) {
                 $name = $p->person?->full_name ?? 'Pasante';
-                $checks[] = $this->error('weekly_hours', "{$name}: {$p->weekly_hours} h semanales supera el máximo de {$max} h.");
+                $hours = number_format((float) $p->weekly_hours, 2, '.', '');
+                $checks[] = $this->error('weekly_hours', "{$name}: {$p->weekly_hours} h semanales supera el máximo de {$max} h.", "weekly_hours:{$p->id}:{$hours}");
             }
             if ($over->isEmpty()) {
-                $checks[] = $this->ok('weekly_hours', "Pasantes dentro del máximo de {$max} h semanales.");
+                $checks[] = $this->ok('weekly_hours', "Pasantes dentro del máximo de {$max} h semanales.", 'weekly_hours:ok');
             }
         }
 
         return $checks;
     }
 
-    public function hasErrors(array $checks): bool
+    public function withResolutions(Agreement $agreement, array $checks): array
     {
-        return collect($checks)->contains('level', 'error');
+        $resolutions = $agreement->complianceResolutions()
+            ->with('resolver')
+            ->whereIn('check_key', array_column($checks, 'key'))
+            ->get()
+            ->keyBy('check_key');
+
+        return array_map(function (array $check) use ($resolutions): array {
+            $resolution = $resolutions->get($check['key']);
+            return $check + [
+                'resolved' => $resolution !== null,
+                'resolution' => $resolution ? [
+                    'reason' => $resolution->reason,
+                    'resolved_by' => $resolution->resolver?->name,
+                    'resolved_at' => $resolution->resolved_at?->toIso8601String(),
+                ] : null,
+            ];
+        }, $checks);
     }
 
-    private function ok(string $code, string $m): array { return ['code' => $code, 'level' => 'ok', 'message' => $m]; }
-    private function error(string $code, string $m): array { return ['code' => $code, 'level' => 'error', 'message' => $m]; }
+    public function hasErrors(array $checks): bool
+    {
+        return collect($checks)->contains(fn (array $check) => $check['level'] === 'error' && ! ($check['resolved'] ?? false));
+    }
+
+    private function ok(string $code, string $message, string $key): array { return ['key' => $key, 'code' => $code, 'level' => 'ok', 'message' => $message]; }
+    private function error(string $code, string $message, string $key): array { return ['key' => $key, 'code' => $code, 'level' => 'error', 'message' => $message]; }
 }
