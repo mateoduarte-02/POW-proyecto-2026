@@ -23,7 +23,8 @@ class Agreement extends Model
 
     protected $fillable = [
         'code', 'type', 'status', 'signed_at', 'reviewer_id', 'qr_token', 'version',
-        'created_by', 'updated_by', 'resolution_number', 'resolution_year', ...self::EDITABLE,
+        'created_by', 'updated_by', 'resolution_number', 'resolution_year',
+        'signed_at_time', 'signed_latitude', 'signed_longitude', 'signature_data', ...self::EDITABLE,
     ];
 
     protected $hidden = ['qr_token'];
@@ -52,6 +53,10 @@ class Agreement extends Model
             'resolution_body' => ResolutionBody::class,
             'is_internal' => 'boolean',
             'signed_at' => 'date',
+            'signed_at_time' => 'immutable_datetime',
+            'signed_latitude' => 'float',
+            'signed_longitude' => 'float',
+            'signature_data' => 'array',
             'starts_at' => 'date',
             'ends_at' => 'date',
             'notice_days' => 'integer',

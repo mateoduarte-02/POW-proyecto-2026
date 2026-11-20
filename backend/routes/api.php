@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PersonController;
 use App\Http\Controllers\Api\RepresentativeController;
 use App\Http\Controllers\Api\ReviewController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\SigningController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +32,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Sesión
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto']);
+    Route::get('/profile/photo', [ProfileController::class, 'photo'])->name('profile.photo');
+    Route::put('/profile/signature', [ProfileController::class, 'updateSignature']);
+    Route::delete('/profile/signature', [ProfileController::class, 'deleteSignature']);
+    Route::get('/signatures/pending', [SigningController::class, 'pending']);
 
     // Catálogos
     Route::get('/units', [CatalogController::class, 'units']);

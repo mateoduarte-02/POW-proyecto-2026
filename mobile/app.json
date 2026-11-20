@@ -57,13 +57,23 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Usamos tu ubicación una sola vez para reconocer la sede de la UNLPam en la que estás. No hacemos seguimiento."
+          "locationWhenInUsePermission": "Usamos tu ubicación para reconocer la sede y, solo al firmar, registrar el lugar de la firma. No hacemos seguimiento."
         }
       ],
       [
         "expo-notifications",
         {}
-      ]
+      ],
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Seleccioná una foto para tu perfil de Convenios UNLPam.",
+          "cameraPermission": "La cámara se usa solo para leer códigos QR de convenios.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-status-bar"
     ],
     "scheme": "convenios",
     "experiments": {

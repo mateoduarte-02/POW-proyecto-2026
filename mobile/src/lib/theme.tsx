@@ -35,15 +35,33 @@ export const font = { regular: 'System', mono: 'Courier' };
 export const space = (n: number) => n * 4;
 
 const KEY = 'convenios.theme';
-const Ctx = createContext<{ c: Colors; dark: boolean; toggle: () => void }>({ c: light, dark: false, toggle: () => {} });
+const FONT_SCALE_KEY = 'convenios.font-scale';
+const Ctx = createContext<{ c: Colors; dark: boolean; fontScale: number; toggle: () => void; setFontScale: (value: number) => void }>({
+  c: light, dark: false, fontScale: 1, toggle: () => {}, setFontScale: () => {},
+});
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [isDark, setDark] = useState(false);
-  useEffect(() => { AsyncStorage.getItem(KEY).then((v) => setDark(v === 'dark')).catch(() => {}); }, []);
-  const toggle = useCallback(() => {
-    setDark((d) => { AsyncStorage.setItem(KEY, d ? 'light' : 'dark').catch(() => {}); return !d; });
+  const [fontScale, setFontScaleState] = useState(1);
+  useEffect(() => {
+    AsyncStorage.getItem(KEY).then((v) => setDark(v === 'dark')).catch((error) => console.warn('No se pudo leer el tema guardado.', error));
+    AsyncStorage.getItem(FONT_SCALE_KEY).then((value) => {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) setFontScaleState(Math.max(0.85, Math.min(1.4, parsed)));
+    }).catch((error) => console.warn('No se pudo leer el tamaño de letra guardado.', error));
   }, []);
-  const value = useMemo(() => ({ c: isDark ? dark : light, dark: isDark, toggle }), [isDark, toggle]);
+  const toggle = useCallback(() => {
+    setDark((d) => {
+      AsyncStorage.setItem(KEY, d ? 'light' : 'dark').catch((error) => console.warn('No se pudo guardar el tema.', error));
+      return !d;
+    });
+  }, []);
+  const setFontScale = useCallback((value: number) => {
+    const next = Math.max(0.85, Math.min(1.4, value));
+    setFontScaleState(next);
+    AsyncStorage.setItem(FONT_SCALE_KEY, String(next)).catch((error) => console.warn('No se pudo guardar el tamaño de letra.', error));
+  }, []);
+  const value = useMemo(() => ({ c: isDark ? dark : light, dark: isDark, fontScale, toggle, setFontScale }), [isDark, fontScale, toggle, setFontScale]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

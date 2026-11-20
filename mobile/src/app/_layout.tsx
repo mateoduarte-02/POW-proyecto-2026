@@ -38,6 +38,7 @@ function Gate() {
         <Stack.Screen name="pin-setup" options={{ gestureEnabled: false }} />
         <Stack.Screen name="unlock" options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="convenio/[id]" />
+        <Stack.Screen name="firmas" />
         <Stack.Screen name="ajustes" options={{ presentation: 'modal' }} />
       </Stack>
     </>

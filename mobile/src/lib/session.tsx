@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { api, loadToken, saveToken, setUnauthorizedHandler } from './api';
 import { getMfaPushToken, PushTokenError, type MfaPushStatus } from './notifications';
+import { clearSignatureReminders } from './signatureReminders';
 import type { Unit, User } from './types';
 
 /**
@@ -79,6 +80,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try { await api.post('/auth/logout'); } catch { /* sin conexión */ }
     await saveToken(null);
     await Promise.all([SecureStore.deleteItemAsync(PIN_HASH), SecureStore.deleteItemAsync(PIN_SALT), SecureStore.deleteItemAsync(BIO), SecureStore.deleteItemAsync(MFA_EMAIL), SecureStore.deleteItemAsync(MFA_PUSH_SENT), SecureStore.deleteItemAsync(MFA_PUSH_TOKEN), SecureStore.deleteItemAsync(MFA_PUSH_STATUS), SecureStore.deleteItemAsync(MFA_PUSH_DETAIL)]);
+    await clearSignatureReminders();
     await AsyncStorage.multiRemove(['convenios.profile', 'convenios.cache.agreements', 'convenios.cache.dashboard', 'convenios.alerts.since']);
     setUser(null); setMfaEmail(null); setMfaPushSent(false); setMfaPushStatus('token_unavailable'); setMfaPushDetail(null); setPhase('signedOut'); setAttempts(MAX_ATTEMPTS);
   }, []);

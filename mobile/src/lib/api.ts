@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as SecureStore from 'expo-secure-store';
 
 /**
@@ -38,12 +39,15 @@ export async function saveToken(t: string | null) {
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (memToken) headers.Authorization = `Bearer ${memToken}`;
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal });
+    res = await fetch(`${API_URL}${path}`, {
+      method, headers, body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body), signal: ctrl.signal,
+    });
   } catch {
     throw new OfflineError();
   } finally { clearTimeout(timer); }
@@ -65,4 +69,26 @@ const qs = (p?: Record<string, string | number | undefined>) => {
 export const api = {
   get: <T>(path: string, params?: Record<string, string | number | undefined>) => request<T>('GET', path + qs(params)),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
+  delete: <T>(path: string) => request<T>('DELETE', path),
+  upload: <T>(path: string, body: FormData) => request<T>('POST', path, body),
 };
+
+export async function downloadAuthenticatedFile(path: string, filename: string): Promise<string> {
+  const cacheDirectory = FileSystem.cacheDirectory;
+  if (!cacheDirectory) throw new Error('El almacenamiento temporal no está disponible.');
+
+  const safeName = filename.replace(/[^\w.-]/g, '_');
+  const localUri = `${cacheDirectory}${safeName}`;
+  await FileSystem.deleteAsync(localUri, { idempotent: true });
+
+  const result = await FileSystem.downloadAsync(`${API_URL}${path}`, localUri, {
+    headers: memToken ? { Authorization: `Bearer ${memToken}`, Accept: 'application/pdf, image/*' } : {},
+  });
+  if (result.status < 200 || result.status >= 300) {
+    await FileSystem.deleteAsync(result.uri, { idempotent: true });
+    if (result.status === 401) onUnauthorized?.();
+    throw new ApiError(`No se pudo descargar el archivo (HTTP ${result.status}).`, result.status);
+  }
+  return result.uri;
+}

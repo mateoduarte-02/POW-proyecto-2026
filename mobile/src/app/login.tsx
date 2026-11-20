@@ -12,7 +12,7 @@ import { useTheme } from '@/lib/theme';
 /** Mecanismo 1: contraseña de la cuenta institucional. */
 export default function LoginScreen() {
   const { login } = useSession();
-  const { c, dark, toggle } = useTheme();
+  const { c, dark, toggle, fontScale } = useTheme();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +41,7 @@ export default function LoginScreen() {
     } finally { setBusy(false); }
   };
 
-  const input = { height: 48, borderWidth: 1, borderColor: c.line2, borderRadius: 8, paddingHorizontal: 12, color: c.ink, backgroundColor: c.surface, fontSize: 15 } as const;
+  const input = { height: 48, borderWidth: 1, borderColor: c.line2, borderRadius: 8, paddingHorizontal: 12, color: c.ink, backgroundColor: c.surface, fontSize: 15 * fontScale } as const;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

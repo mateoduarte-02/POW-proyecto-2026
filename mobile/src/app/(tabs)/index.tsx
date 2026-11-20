@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AppText } from '@/components/atoms/AppText';
+import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { Banner } from '@/components/molecules/Banner';
 import { ListRow } from '@/components/molecules/ListRow';
@@ -69,6 +70,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         {timeoutMsg && <Banner tone="warn" text="No se detectó ningún código en un minuto. Se cerró el lector." onClose={() => setTimeoutMsg(false)} />}
         {offline && <Banner tone="warn" icon="alert" text="Sin conexión: mostrás la última copia guardada en el teléfono." />}
+        {user?.role === 'revision' && <Button label="Ver pendientes de firma" variant="secondary" onPress={() => router.push('/firmas')} />}
         <SedeCard counts={counts} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <StatTile value={d?.totals.current ?? '–'} label="Vigentes" />

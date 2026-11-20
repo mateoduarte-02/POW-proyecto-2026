@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
 
 export default function MfaScreen() {
   const { mfaEmail, mfaPushStatus, mfaPushDetail, verifyMfa, cancelMfa } = useSession();
-  const { c } = useTheme();
+  const { c, fontScale } = useTheme();
   const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export default function MfaScreen() {
 
   const input = {
     height: 54, borderWidth: 1, borderColor: c.line2, borderRadius: 8, paddingHorizontal: 12,
-    color: c.ink, backgroundColor: c.surface, fontSize: 24, letterSpacing: 8, textAlign: 'center' as const,
+    color: c.ink, backgroundColor: c.surface, fontSize: 24 * fontScale, letterSpacing: 8 * fontScale, textAlign: 'center' as const,
   };
 
   const pushStatusMessage: Record<typeof mfaPushStatus, string> = {

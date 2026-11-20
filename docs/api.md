@@ -19,7 +19,7 @@ Todas las rutas, salvo `POST /auth/login`, requieren el encabezado `Authorizatio
 Códigos de regla de negocio (`code`):
 - Transiciones: `invalid_transition`, `forbidden_transition`, `reason_required`.
 - Requisitos de aprobación: `parties_min`, `pending_observations`, `compliance_failed` (con `details`).
-- Firma: `signed_at_required`, `signed_at_future`.
+- Firma: `signed_at_required`, `signed_at_future`, `signed_at_time_future`.
 - Vínculos: `self_link`, `incompatible_framework`, `inactive_framework`, `not_specific`, `not_amendment`, `target_draft`, `type_mismatch`, `antecedent_not_signed`, `circular_link`.
 - Partes y documentos: `representative_mismatch`, `invalid_pdf`.
 
@@ -30,6 +30,18 @@ Códigos de regla de negocio (`code`):
 | POST | `/auth/login` | `{ email, password, device_name? }` → `{ token, expires_at, user }`. Límite: 5 intentos por minuto. |
 | GET | `/auth/me` | Usuario actual: `{ user: { id, name, email, role, unit, scope } }` |
 | POST | `/auth/logout` | Revoca el token actual. |
+
+## Perfil móvil — `/profile`
+
+Rutas autenticadas para el perfil del usuario actual; no alteran las rutas de administración de usuarios.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/profile` | `{ data: { id, name, email, role, photo_url, signature } }`. |
+| POST | `/profile/photo` | `multipart/form-data`: `photo` (JPEG/PNG/WebP ≤ 5 MB). La foto queda en almacenamiento privado. |
+| GET | `/profile/photo` | Entrega autenticada de la foto privada del usuario actual. |
+| PUT | `/profile/signature` | `{ signature: { strokes: [[{ x, y }, ...], ...] } }`. Guarda el trazo de identidad. |
+| DELETE | `/profile/signature` | Elimina el trazo guardado. |
 
 ## Catálogos
 
@@ -86,13 +98,21 @@ Cada convenio del listado incluye, además de los datos básicos, campos calcula
 | POST | `/agreements` | gestión (unidad propia) | Alta como borrador. Body: campos de la ficha + `type` y, opcional, `related_id` + `relation` (vínculo inicial). Genera `code` único y registra la unidad como primera parte. |
 | GET | `/agreements/{id}` | ver (alcance) | Ficha completa: partes, personas, documentos, antecedentes, derivados, transiciones. Queda auditado. |
 | PUT | `/agreements/{id}` | editar (solo borrador) | Campos a cambiar + **`version` obligatoria**. 409 si cambió. |
-| POST | `/agreements/{id}/transition` | según la matriz | `{ to, reason, signed_at? (firmado), reviewer_id? (revisión), version? }` |
+| POST | `/agreements/{id}/transition` | según la matriz | `{ to, reason, signed_at? (firmado), reviewer_id? (revisión), version? }`. La app móvil puede añadir `signed_at_time`, `signed_latitude`, `signed_longitude` y `signature_data` al firmar; estos campos son opcionales para conservar compatibilidad con clientes existentes. |
 | GET | `/agreements/{id}/compliance` | ver | `{ data: [{ code, level: error\|warning\|ok, message }], blocking }` |
 | GET | `/agreements/{id}/qr` | ver | `{ payload: "UNLPAM-CONV:<token>" }` |
 | POST | `/agreements/{id}/qr/rotate` | gestionar | Invalida el QR anterior. |
 | GET | `/qr/{payload}` | ver | Resuelve el QR. 404 si no existe **o** si no hay permiso. |
 | GET | `/agreements/export` | ver | CSV de los resultados filtrados autorizados (mismos filtros que el registro). Celdas con fórmulas neutralizadas. |
 | GET | `/agreements/{id}/audit` | admin (en su alcance) | Últimas 200 acciones sobre el convenio y sus documentos. |
+
+### Bandeja móvil de firmas
+
+| Método | Ruta | Permiso | Descripción |
+|---|---|---|---|
+| GET | `/signatures/pending` | Autoridad firmante (`revision`, dentro del alcance) | Convenios aprobados paginados, con `pending_since` obtenido de la transición de aprobación. |
+
+`signature_data` usa el mismo formato de trazos que el perfil. La fecha, hora, ubicación y trazo se guardan en la ficha; el trazo no constituye una firma digital certificada. Los campos nuevos son aditivos: los clientes existentes pueden continuar registrando firmas con `signed_at` solamente.
 
 ### Partes, personas y vínculos
 

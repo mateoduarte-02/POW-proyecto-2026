@@ -151,7 +151,7 @@ export function useAlertPolling(enabled: boolean) {
       const destination = request.content.data?.url;
       if (typeof destination === 'string') {
         const isAgreement = /^\/convenio\/\d+$/.test(destination);
-        const isKnownRoute = destination === '/avisos' || destination === '/convenios' || destination === '/(tabs)';
+        const isKnownRoute = destination === '/avisos' || destination === '/convenios' || destination === '/(tabs)' || destination === '/firmas';
         router.push(isAgreement || isKnownRoute ? destination as never : '/avisos');
       }
       Notifications.clearLastNotificationResponseAsync().catch((error: unknown) => {

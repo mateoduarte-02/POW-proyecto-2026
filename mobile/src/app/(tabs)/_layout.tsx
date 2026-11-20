@@ -10,7 +10,7 @@ import { useTheme } from '@/lib/theme';
  * hay más espacio y teclado: diferencia justificada entre clientes.
  */
 export default function TabsLayout() {
-  const { c } = useTheme();
+  const { c, fontScale } = useTheme();
   const { user } = useSession();
   const icon = (name: IconName) => ({ color }: { color: unknown }) => <Icon name={name} color={typeof color === 'string' ? color : c.ink3} />;
   return (
@@ -19,7 +19,7 @@ export default function TabsLayout() {
       tabBarActiveTintColor: c.accent,
       tabBarInactiveTintColor: c.ink3,
       tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, minHeight: 60 },
-      tabBarLabelStyle: { fontSize: 11.5, fontWeight: '500' },
+      tabBarLabelStyle: { fontSize: 11.5 * fontScale, fontWeight: '500' },
     }}>
       <Tabs.Screen name="index" options={{ href: user?.role === 'admin' ? null : undefined, title: 'Inicio', tabBarIcon: icon('home'), tabBarAccessibilityLabel: 'Inicio' }} />
       <Tabs.Screen name="convenios" options={{ title: 'Convenios', tabBarIcon: icon('file') }} />

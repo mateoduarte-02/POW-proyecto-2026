@@ -1,4 +1,4 @@
-import { Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from '@/lib/theme';
 
 /** Átomo: texto con la escala tipográfica del sistema. */
@@ -15,14 +15,21 @@ const SIZES: Record<Variant, { fontSize: number; fontWeight?: '400' | '500' | '6
 };
 
 export function AppText({ variant = 'body', tone, style, children, ...rest }: TextProps & { variant?: Variant; tone?: 'muted' | 'warn' | 'danger' | 'ok' | 'accent' | 'inverse' }) {
-  const { c } = useTheme();
+  const { c, fontScale } = useTheme();
   const tones = { muted: c.ink3, warn: c.warn, danger: c.danger, ok: c.ok, accent: c.accent, inverse: c.accentInk };
-  const color = tone ? tones[tone] : variant === 'sub' || variant === 'eyebrow' ? c.ink3 : c.ink;
+  const resolved = StyleSheet.flatten([SIZES[variant], style]) as TextStyle;
+  const scaled: TextStyle = {
+    ...resolved,
+    fontSize: (resolved.fontSize ?? 14) * fontScale,
+    lineHeight: resolved.lineHeight ? resolved.lineHeight * fontScale : undefined,
+    letterSpacing: resolved.letterSpacing ? resolved.letterSpacing * fontScale : undefined,
+    color: resolved.color ?? (tone ? tones[tone] : variant === 'sub' || variant === 'eyebrow' ? c.ink3 : c.ink),
+  };
   return (
     <Text
       {...rest}
       maxFontSizeMultiplier={1.6}
-      style={[SIZES[variant], { color, fontFamily: variant === 'mono' ? 'Courier' : undefined }, variant === 'eyebrow' && { textTransform: 'uppercase' }, style]}
+      style={[{ fontFamily: variant === 'mono' ? 'Courier' : undefined }, variant === 'eyebrow' && { textTransform: 'uppercase' }, scaled]}
     >
       {children}
     </Text>

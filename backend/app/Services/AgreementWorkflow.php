@@ -65,6 +65,9 @@ class AgreementWorkflow
             if ($signed->isFuture()) {
                 throw new DomainRuleException('La fecha de firma no puede ser futura.', 'signed_at_future');
             }
+            if (! empty($extra['signed_at_time']) && Carbon::parse($extra['signed_at_time'])->isFuture()) {
+                throw new DomainRuleException('La hora de registro de firma no puede ser futura.', 'signed_at_time_future');
+            }
         }
 
         return DB::transaction(function () use ($a, $from, $to, $reason, $user, $extra) {
@@ -72,6 +75,9 @@ class AgreementWorkflow
             if ($to === AgreementStatus::Firmado) {
                 $attrs['signed_at'] = $extra['signed_at'];
                 if (! $a->starts_at) $attrs['starts_at'] = $extra['signed_at'];
+                foreach (['signed_at_time', 'signed_latitude', 'signed_longitude', 'signature_data'] as $field) {
+                    if (array_key_exists($field, $extra)) $attrs[$field] = $extra[$field];
+                }
             }
             if ($to === AgreementStatus::Revision && ! empty($extra['reviewer_id'])) {
                 $attrs['reviewer_id'] = $extra['reviewer_id'];
